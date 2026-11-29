@@ -73,6 +73,14 @@ final ThemeData temaBalance = ThemeData(
     ),
   ),
 
+  // Pulsanti a segmenti (1–5, No/Sì, giorni A/B/C): squadrati con angoli
+  // 14 come gli altri pulsanti, invece della forma "a pillola" di Material 3.
+  segmentedButtonTheme: SegmentedButtonThemeData(
+    style: SegmentedButton.styleFrom(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ),
+  ),
+
   // Barra in basso: sfondo bianco, voce selezionata evidenziata in verde chiaro.
   // surfaceTintColor trasparente evita una sfumatura colorata di Material 3.
   navigationBarTheme: const NavigationBarThemeData(
