@@ -17,6 +17,7 @@ import 'schermata_scheda.dart';
 import 'schermata_oggi.dart';
 // Lettura della scheda salvata sul telefono.
 import 'archivio.dart';
+import 'da_fare.dart';
 
 // --- 1. AVVIO -------------------------------------------------
 // Flutter parte sempre da main(). runApp() mette MyApp sullo schermo.
@@ -36,7 +37,11 @@ Future<void> main() async {
 
 // Anche l'elenco dei check-in (lista vuota se non ce ne sono).
   elencoCheckIn = await caricaCheckIn();
-
+// La lista "Da fare", senza le voci spuntate prima di oggi.
+  elencoDaFare = await caricaDaFare();
+  elencoDaFare.removeWhere(
+    (attivita) => !daMostrare(attivita, DateTime.now()),
+  );
   runApp(const MyApp());
 }
 

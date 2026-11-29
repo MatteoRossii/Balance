@@ -7,6 +7,9 @@ import 'package:flutter/material.dart';
 import 'tema.dart';
 import 'check_in.dart';
 import 'archivio.dart';
+import 'scheda.dart'; // GiornoAllenamento
+import 'schermata_scheda.dart'; // schedaAttuale
+import 'da_fare.dart';
 
 // Nomi in italiano. DateTime.weekday va da 1 (lunedì) a 7 (domenica),
 // DateTime.month da 1 (gennaio) a 12: le liste partono da 0, quindi -1.
@@ -66,6 +69,9 @@ const _muscoli = [
 // Tutti i check-in salvati (uno per giorno). All'avvio main() la riempie
 // con quelli dell'archivio. Non si mostra mai come elenco: serve alle regole.
 List<CheckIn> elencoCheckIn = [];
+// La lista "Da fare" (persistente). All'avvio main() la riempie
+// togliendo le voci spuntate nei giorni precedenti.
+List<Attivita> elencoDaFare = [];
 
 // StatefulWidget: la schermata deve ricordare le scelte del check-in.
 class SchermataOggi extends StatefulWidget {
@@ -268,6 +274,156 @@ class _SchermataOggiState extends State<SchermataOggi> {
     );
   }
 
+// Finestra per aggiungere una voce alla lista "Da fare".
+  void _apriAggiungiAttivita() {
+    var testo = '';
+    final chiaveModulo = GlobalKey<FormState>();
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          alignment: Alignment.topCenter, // per la tastiera dell'iPhone
+          title: const Text('Nuova cosa da fare'),
+          content: Form(
+            key: chiaveModulo,
+            child: TextFormField(
+              autofocus: true,
+              // Prima lettera maiuscola automatica sulla tastiera del telefono.
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Cosa devi fare?',
+              ),
+              onChanged: (scritto) => testo = scritto,
+              validator: (scritto) {
+                if (scritto == null || scritto.trim().isEmpty) {
+                  return 'Scrivi qualcosa';
+                }
+                return null;
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Annulla'),
+            ),
+            TextButton(
+              onPressed: () {
+                final tuttoOk = chiaveModulo.currentState!.validate();
+                if (!tuttoOk) {
+                  return;
+                }
+                setState(() {
+                  // Nuova voce, ancora da fare (completataIl = null).
+                  elencoDaFare.add(Attivita(testo: testo.trim()));
+                });
+                salvaDaFare(elencoDaFare);
+                Navigator.pop(context);
+              },
+              child: const Text('Aggiungi'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  // Spunta (o toglie la spunta a) una voce: la sostituiamo con una nuova
+  // nella stessa posizione, perché i campi di Attivita sono final.
+  void _cambiaSpunta(Attivita attivita, bool spuntata) {
+    final adesso = DateTime.now();
+    final posizione = elencoDaFare.indexOf(attivita);
+    setState(() {
+      elencoDaFare[posizione] = Attivita(
+        testo: attivita.testo,
+        // Spuntata → data di oggi (solo giorno); tolta la spunta → null.
+        completataIl:
+            spuntata ? DateTime(adesso.year, adesso.month, adesso.day) : null,
+      );
+    });
+    salvaDaFare(elencoDaFare);
+  }
+
+  // Costruisce la card "Da fare". È un metodo che RESTITUISCE un widget:
+  // così il build resta più corto e leggibile.
+  Widget _cardDaFare(TextTheme testi) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Titolo a sinistra, + a destra (come i giorni nella Scheda).
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Da fare',
+                    style: testi.titleMedium?.copyWith(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                IconButton.filledTonal(
+                  onPressed: _apriAggiungiAttivita,
+                  icon: const Icon(Icons.add),
+                  tooltip: 'Aggiungi',
+                ),
+              ],
+            ),
+            // Un po' di spazio tra il titolo (con il +) e l'elenco.
+            const SizedBox(height: 8),
+            if (elencoDaFare.isEmpty)
+              Text(
+                'Niente da fare: tocca + per aggiungere',
+                style: testi.bodyMedium?.copyWith(color: coloreTestoSecondario),
+              ),
+            for (final attivita in elencoDaFare)
+              Row(
+                children: [
+                  Checkbox(
+                    value: attivita.fatta,
+                    // `valore` è bool? (vero/falso/null): ?? false per sicurezza.
+                    onChanged: (valore) =>
+                        _cambiaSpunta(attivita, valore ?? false),
+                  ),
+                  Expanded(
+                    child: Text(
+                      attivita.testo,
+                      // Fatta → barrata e grigia; da fare → testo normale.
+                      style: attivita.fatta
+                          ? testi.bodyLarge?.copyWith(
+                              decoration: TextDecoration.lineThrough,
+                              color: coloreTestoSecondario,
+                            )
+                          : testi.bodyLarge,
+                    ),
+                  ),
+                  IconButton(
+                    // visualDensity compact: pulsante più piccolo e discreto.
+                    visualDensity: VisualDensity.compact,
+                    // Cestino piccolo e grigio (outlined = solo contorno).
+                    icon: const Icon(
+                      Icons.delete_outline,
+                      size: 20,
+                      color: coloreTestoSecondario,
+                    ),
+                    tooltip: 'Elimina',
+                    onPressed: () {
+                      setState(() => elencoDaFare.remove(attivita));
+                      salvaDaFare(elencoDaFare);
+                    },
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final testi = Theme.of(context).textTheme;
@@ -342,6 +498,15 @@ class _SchermataOggiState extends State<SchermataOggi> {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                  const SizedBox(height: 2),
+                  // Sottotitolo: dice cosa misurano i voti, così
+                  // "Molto basso … Ottimo" si legge come livello di energia.
+                  Text(
+                    'Il tuo livello di energia',
+                    style: testi.bodyMedium?.copyWith(
+                      color: coloreTestoSecondario,
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   // SizedBox largo quanto la card: i 5 pulsanti si dividono
                   // tutto lo spazio invece di stare stretti a sinistra.
@@ -397,31 +562,48 @@ class _SchermataOggiState extends State<SchermataOggi> {
                       showSelectedIcon: false,
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  Text(
-                    'Hai dolori muscolari?',
-                    style: testi.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  // <bool>: il valore di ogni pulsante è vero o falso.
-                  SegmentedButton<bool>(
-                    segments: const [
-                      ButtonSegment(value: false, label: Text('No')),
-                      ButtonSegment(value: true, label: Text('Sì')),
+                  // Linea grigia che separa energia e dolori.
+                  // height: spazio totale occupato (la linea sta al centro).
+                  const Divider(height: 32, color: coloreBordo),
+                  // Domanda a sinistra, No/Sì a destra sulla stessa riga.
+                  Row(
+                    children: [
+                      // Expanded: la domanda prende lo spazio libero e,
+                      // se serve, va a capo invece di spingere fuori i pulsanti.
+                      Expanded(
+                        child: Text(
+                          'Hai dolori muscolari?',
+                          style: testi.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      // <bool>: il valore di ogni pulsante è vero o falso.
+                      SegmentedButton<bool>(
+                        // Pulsanti quasi quadrati: larghi e alti 48.
+                        // Gli angoli smussati (14) arrivano dal tema.
+                        style: SegmentedButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                        ),
+                        segments: const [
+                          ButtonSegment(value: false, label: Text('No')),
+                          ButtonSegment(value: true, label: Text('Sì')),
+                        ],
+                        selected: {_dolori},
+                        onSelectionChanged: (nuovi) {
+                          setState(() {
+                            _dolori = nuovi.first;
+                            // Tornando su "No" togliamo i muscoli scelti.
+                            if (!_dolori) {
+                              _muscoliDoloranti.clear();
+                            }
+                          });
+                        },
+                        showSelectedIcon: false,
+                      ),
                     ],
-                    selected: {_dolori},
-                    onSelectionChanged: (nuovi) {
-                      setState(() {
-                        _dolori = nuovi.first;
-                        // Tornando su "No" togliamo i muscoli scelti.
-                        if (!_dolori) {
-                          _muscoliDoloranti.clear();
-                        }
-                      });
-                    },
-                    showSelectedIcon: false,
                   ),
                   // I muscoli compaiono solo se hai risposto Sì.
                   if (_dolori)
@@ -473,7 +655,92 @@ class _SchermataOggiState extends State<SchermataOggi> {
               ),
             ),
           ),
+        const SizedBox(height: 16),
+        _cardDaFare(testi),
+        const SizedBox(height: 16),
+        // Per ora il primo giorno della scheda; quale giorno tocca
+        // davvero lo deciderà il diario degli allenamenti.
+        _CardAllenamento(giorno: schedaAttuale.giorni.first),
       ],
+    );
+  }
+}
+
+// Card "Allenamento di oggi": il giorno da fare, con esercizi e carichi
+// attuali presi dalla scheda.
+class _CardAllenamento extends StatelessWidget {
+  const _CardAllenamento({required this.giorno});
+
+  final GiornoAllenamento giorno;
+
+  @override
+  Widget build(BuildContext context) {
+    final testi = Theme.of(context).textTheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Allenamento di oggi',
+              style: testi.titleMedium?.copyWith(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 4),
+            // · è il "puntino" di separazione: "Giorno A · Upper".
+            Text(
+              '${giorno.nome} · ${giorno.tipo}',
+              style: testi.bodyMedium?.copyWith(color: coloreTestoSecondario),
+            ),
+            const SizedBox(height: 12),
+            if (giorno.esercizi.isEmpty)
+              Text(
+                'Nessun esercizio: aggiungili nella sezione Scheda.',
+                style: testi.bodyMedium?.copyWith(color: coloreTestoSecondario),
+              ),
+            for (final esercizio in giorno.esercizi) ...[
+              // Linea sottile tra un esercizio e l'altro (non prima del primo).
+              if (esercizio != giorno.esercizi.first) const Divider(),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            esercizio.nome,
+                            style: testi.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            '${esercizio.serie} × ${esercizio.ripetizioni}',
+                            style: testi.bodyMedium?.copyWith(
+                              color: coloreTestoSecondario,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      '${esercizio.carico} kg',
+                      style: testi.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
