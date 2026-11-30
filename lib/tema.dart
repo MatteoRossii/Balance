@@ -46,10 +46,17 @@ final ThemeData temaBalance = ThemeData(
     onPrimary: Colors.white,
     primaryContainer: coloreVerdeChiaro,
     onPrimaryContainer: coloreAccentoScuro,
+    // Voce selezionata di SegmentedButton e sfondo di IconButton.filledTonal:
+    // verde chiaro con testo verde scuro (senza, Flutter usa un azzurro).
+    secondaryContainer: coloreVerdeChiaro,
+    onSecondaryContainer: coloreAccentoScuro,
     surface: coloreCard,
     onSurface: coloreTesto,
     onSurfaceVariant: coloreTestoSecondario,
     outline: coloreBordo,
+    // Bordi "leggeri" (pastiglie dei muscoli, FilterChip): grigio chiaro
+    // come le card (senza, Flutter li fa quasi neri).
+    outlineVariant: coloreBordo,
   ),
 
   // Sfondo di tutte le schermate.

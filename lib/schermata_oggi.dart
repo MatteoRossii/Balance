@@ -2,6 +2,7 @@
 // schermata_oggi.dart – sezione "Oggi" della barra in basso
 // ============================================================
 
+import 'package:flutter/cupertino.dart'; // interruttore No/Sì stile iPhone
 import 'package:flutter/material.dart';
 
 import 'tema.dart';
@@ -345,6 +346,22 @@ class _SchermataOggiState extends State<SchermataOggi> {
     salvaDaFare(elencoDaFare);
   }
 
+  // Etichetta di un'opzione dell'interruttore No/Sì: un po' di spazio
+  // intorno (così è comoda da toccare) e il font Inter del nostro tema.
+  // Scelta → testo scuro in grassetto; non scelta → testo grigio.
+  Widget _etichettaInterruttore(String testo, bool scelta, TextTheme testi) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+      child: Text(
+        testo,
+        style: testi.labelLarge?.copyWith(
+          color: scelta ? coloreTesto : coloreTestoSecondario,
+          fontWeight: scelta ? FontWeight.w600 : FontWeight.w500,
+        ),
+      ),
+    );
+  }
+
   // Costruisce la card "Da fare". È un metodo che RESTITUISCE un widget:
   // così il build resta più corto e leggibile.
   Widget _cardDaFare(TextTheme testi) {
@@ -515,11 +532,15 @@ class _SchermataOggiState extends State<SchermataOggi> {
                     child: SegmentedButton<int>(
                       // Pulsanti più alti e con poco margine ai lati,
                       // così il nome dello stato ci sta anche su iPhone SE.
+                      // Voto scelto: verde pieno con testo bianco,
+                      // come il pulsante "Salva check-in".
                       style: SegmentedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 2,
                           vertical: 12,
                         ),
+                        selectedBackgroundColor: coloreAccento,
+                        selectedForegroundColor: Colors.white,
                       ),
                       // Un pulsante per ogni voto da 1 a 5:
                       // sopra il numero, sotto il nome dello stato.
@@ -530,9 +551,13 @@ class _SchermataOggiState extends State<SchermataOggi> {
                             label: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
+                                // TextStyle "nuovo" (non dal TextTheme):
+                                // dice solo grandezza e spessore, il colore
+                                // lo eredita dal pulsante (bianco se scelto).
                                 Text(
                                   '$voto',
-                                  style: testi.titleLarge?.copyWith(
+                                  style: const TextStyle(
+                                    fontSize: 22,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -543,7 +568,10 @@ class _SchermataOggiState extends State<SchermataOggi> {
                                   // ("Molto basso" può andare a capo).
                                   textAlign: TextAlign.center,
                                   maxLines: 2,
-                                  style: testi.labelSmall,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
                               ],
                             ),
@@ -579,29 +607,28 @@ class _SchermataOggiState extends State<SchermataOggi> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      // <bool>: il valore di ogni pulsante è vero o falso.
-                      SegmentedButton<bool>(
-                        // Pulsanti quasi quadrati: larghi e alti 48.
-                        // Gli angoli smussati (14) arrivano dal tema.
-                        style: SegmentedButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                        ),
-                        segments: const [
-                          ButtonSegment(value: false, label: Text('No')),
-                          ButtonSegment(value: true, label: Text('Sì')),
-                        ],
-                        selected: {_dolori},
-                        onSelectionChanged: (nuovi) {
+                      // Interruttore stile iPhone: binario grigio, e un
+                      // riquadro bianco in rilievo che scorre sull'opzione
+                      // scelta. <bool>: le opzioni valgono false (No) e true (Sì).
+                      CupertinoSlidingSegmentedControl<bool>(
+                        backgroundColor: coloreBordo, // binario grigio
+                        thumbColor: Colors.white, // riquadro che scorre
+                        groupValue: _dolori,
+                        // Map: a ogni valore la sua etichetta.
+                        children: {
+                          false: _etichettaInterruttore('No', !_dolori, testi),
+                          true: _etichettaInterruttore('Sì', _dolori, testi),
+                        },
+                        // `valore` è bool? (può essere null): ?? false.
+                        onValueChanged: (valore) {
                           setState(() {
-                            _dolori = nuovi.first;
+                            _dolori = valore ?? false;
                             // Tornando su "No" togliamo i muscoli scelti.
                             if (!_dolori) {
                               _muscoliDoloranti.clear();
                             }
                           });
                         },
-                        showSelectedIcon: false,
                       ),
                     ],
                   ),
