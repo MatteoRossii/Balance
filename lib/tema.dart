@@ -34,6 +34,9 @@ const colorePromemoriaTesto = Color(0xFF8A5300);
 final ThemeData temaBalance = ThemeData(
   useMaterial3: true,
 
+  // Font di tutta l'app: Inter, dichiarato in pubspec.yaml (sezione fonts).
+  fontFamily: 'Inter',
+
   // Palette. Imposto i colori uno per uno invece di usare fromSeed,
   // che li genera da un colore e li altera un po': qui servono quelli esatti.
   // Nomi: primary = verde principale, onPrimary = testo sopra il verde,
