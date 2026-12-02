@@ -1,0 +1,68 @@
+// ============================================================
+// dettaglio_esercizio.dart – come si mostra un esercizio della scheda
+//
+// Usato sia nella sezione Scheda sia nella card "Allenamento di oggi",
+// così l'aspetto è identico e si cambia in un posto solo:
+//
+//   T-bar
+//   2 × 8                    40 kg
+//   1 × 12                   30 kg
+//   superset con curl            ← nota (se c'è)
+// ============================================================
+
+import 'package:flutter/material.dart';
+
+import 'diario.dart'; // formattaKg
+import 'scheda.dart'; // Esercizio
+import 'tema.dart';
+
+class DettaglioEsercizio extends StatelessWidget {
+  const DettaglioEsercizio({super.key, required this.esercizio});
+
+  final Esercizio esercizio;
+
+  @override
+  Widget build(BuildContext context) {
+    final testi = Theme.of(context).textTheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          esercizio.nome,
+          style: testi.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 4),
+        // Una riga per blocco: serie × ripetizioni a sinistra, kg a destra.
+        for (final blocco in esercizio.blocchi)
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${blocco.serie} × ${blocco.ripetizioni}',
+                  style: testi.bodyMedium?.copyWith(
+                    color: coloreTestoSecondario,
+                  ),
+                ),
+              ),
+              Text(
+                '${formattaKg(blocco.carico)} kg',
+                style: testi.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        if (esercizio.note.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              esercizio.note,
+              style: testi.bodyMedium?.copyWith(
+                color: coloreTestoSecondario,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

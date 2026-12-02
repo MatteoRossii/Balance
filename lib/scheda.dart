@@ -1,21 +1,54 @@
-// Un esercizio della scheda: es. Squat, 4 × 8 con 60 kg.
-class Esercizio {
-  final String nome;
+// Un blocco di serie uguali: es. "2 serie da 8 ripetizioni con 40 kg".
+// Un esercizio normale (4 × 8 con 60 kg) ha un blocco solo; un esercizio
+// con serie diverse (back-off, dropset, piramide) ne ha di più.
+class BloccoSerie {
   final int serie;
   final int ripetizioni;
   final double carico; // in kg; 0 = corpo libero
 
-  const Esercizio({
-    required this.nome,
+  const BloccoSerie({
     required this.serie,
     required this.ripetizioni,
     this.carico = 0,
   });
 
-  // Volume = kg totali sollevati: serie × ripetizioni × carico.
-  // Servirà nella sezione Progressi per il carico settimanale.
+  // Kg totali sollevati dal blocco: serie × ripetizioni × carico.
   double volume() {
     return serie * ripetizioni * carico;
+  }
+
+  Map<String, dynamic> toJson() {
+    return {'serie': serie, 'ripetizioni': ripetizioni, 'carico': carico};
+  }
+
+  factory BloccoSerie.fromJson(Map<String, dynamic> json) {
+    return BloccoSerie(
+      serie: json['serie'] as int,
+      ripetizioni: json['ripetizioni'] as int,
+      // Nel JSON 60.0 diventa 60: `num` accetta sia interi sia decimali,
+      // toDouble() lo riporta a double.
+      carico: (json['carico'] as num).toDouble(),
+    );
+  }
+}
+
+// Un esercizio della scheda: es. T-bar, con i suoi blocchi di serie
+// (2 × 8 con 40 kg, poi 1 × 12 con 30 kg) e una nota facoltativa.
+class Esercizio {
+  final String nome;
+  final List<BloccoSerie> blocchi;
+  final String note; // es. "superset con curl"; '' = nessuna nota
+
+  const Esercizio({required this.nome, required this.blocchi, this.note = ''});
+
+  // Volume = kg totali sollevati: somma dei volumi dei blocchi.
+  // Servirà nella sezione Progressi per il carico settimanale.
+  double volume() {
+    var totale = 0.0;
+    for (final blocco in blocchi) {
+      totale += blocco.volume();
+    }
+    return totale;
   }
 
   // --- SALVATAGGIO (JSON) ---
@@ -24,23 +57,32 @@ class Esercizio {
   Map<String, dynamic> toJson() {
     return {
       'nome': nome,
-      'serie': serie,
-      'ripetizioni': ripetizioni,
-      'carico': carico,
+      'blocchi': [for (final blocco in blocchi) blocco.toJson()],
+      'note': note,
     };
   }
 
   // Il viaggio inverso: ricostruisce un esercizio da una mappa letta dal JSON.
   // `factory` = un costruttore che prepara i valori e poi crea l'oggetto.
-  // `as String`, `as int`: diciamo a Dart di che tipo è ogni valore.
   factory Esercizio.fromJson(Map<String, dynamic> json) {
+    final List<BloccoSerie> blocchi;
+    if (json.containsKey('blocchi')) {
+      // Formato nuovo: una mappa per ogni blocco.
+      blocchi = [
+        for (final mappa in json['blocchi'] as List)
+          BloccoSerie.fromJson(mappa as Map<String, dynamic>),
+      ];
+    } else {
+      // Formato VECCHIO (prima dei blocchi): serie, ripetizioni e carico
+      // stavano direttamente nell'esercizio. Diventano un blocco solo,
+      // così la scheda già salvata sul telefono non si perde.
+      blocchi = [BloccoSerie.fromJson(json)];
+    }
     return Esercizio(
       nome: json['nome'] as String,
-      serie: json['serie'] as int,
-      ripetizioni: json['ripetizioni'] as int,
-      // Nel JSON 60.0 diventa 60: `num` accetta sia interi sia decimali,
-      // toDouble() lo riporta a double.
-      carico: (json['carico'] as num).toDouble(),
+      blocchi: blocchi,
+      // Nei dati vecchi la nota non c'è: ?? '' = "se manca, vuota".
+      note: (json['note'] as String?) ?? '',
     );
   }
 }

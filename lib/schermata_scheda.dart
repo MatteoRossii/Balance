@@ -9,6 +9,8 @@
 import 'package:flutter/material.dart';
 
 import 'archivio.dart';
+import 'dettaglio_esercizio.dart';
+import 'diario.dart'; // formattaKg
 import 'scheda.dart';
 import 'tema.dart';
 
@@ -16,6 +18,16 @@ import 'tema.dart';
 // card sia nella finestra: per cambiare formato basta cambiarla qui.
 String _testoData(DateTime data) {
   return '${data.day}/${data.month}/${data.year}';
+}
+
+// I testi di UN blocco mentre l'utente compila il modulo (ancora non numeri).
+// Classe semplice con campi NON final: cambiano a ogni lettera scritta.
+class _BloccoInModifica {
+  String serie;
+  String ripetizioni;
+  String carico;
+
+  _BloccoInModifica({this.serie = '', this.ripetizioni = '', this.carico = ''});
 }
 
 // --- 1. LA SCHEDA -------------------------------------------
@@ -58,18 +70,28 @@ class _SchermataSchedaState extends State<SchermataScheda> {
     // Il giorno a cui aggiungere l'esercizio (quello scelto con A/B/C).
     final giorno = schedaAttuale.giorni[_giornoSelezionato];
 
-    // Qui ricordiamo cosa scrive l'utente nel campo "Nome".
+    // Qui ricordiamo cosa scrive l'utente nei campi.
     // `var` e non `final`: il valore cambia a ogni lettera.
     var nome = '';
-    var serieTesto = '';
-    var ripetizioniTesto = '';
-    var caricoTesto = '';
+    var note = '';
+    // Un elemento per ogni blocco di serie (2 × 8 a 40 kg, 1 × 12 a 30 kg...).
+    final blocchi = <_BloccoInModifica>[];
 
     if (esistente != null) {
       nome = esistente.nome;
-      serieTesto = '${esistente.serie}';
-      ripetizioniTesto = '${esistente.ripetizioni}';
-      caricoTesto = esistente.carico == 0 ? '' : '${esistente.carico}';
+      note = esistente.note;
+      for (final blocco in esistente.blocchi) {
+        blocchi.add(
+          _BloccoInModifica(
+            serie: '${blocco.serie}',
+            ripetizioni: '${blocco.ripetizioni}',
+            carico: blocco.carico == 0 ? '' : formattaKg(blocco.carico),
+          ),
+        );
+      }
+    } else {
+      // Esercizio nuovo: parte con un blocco vuoto da compilare.
+      blocchi.add(_BloccoInModifica());
     }
 
     // "Telecomando" del modulo: con questa chiave, quando premi Salva,
@@ -79,156 +101,233 @@ class _SchermataSchedaState extends State<SchermataScheda> {
     showDialog(
       context: context,
       builder: (context) {
-        return AlertDialog(
-          // In alto invece che al centro: così i campi restano sopra
-          // la tastiera dell'iPhone e Safari non fa scorrere la pagina.
-          alignment: Alignment.topCenter,
-          // Titolo diverso se stiamo aggiungendo o modificando.
-          title: Text(
-            esistente == null ? 'Nuovo esercizio' : 'Modifica esercizio',
-          ),
-          content: Form(
-            key: chiaveModulo, // attacchiamo il "telecomando" al modulo
-            child: Column(
-              // La colonna occupa solo l'altezza che le serve,
-              // invece di allungarsi per tutto lo schermo.
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // TextFormField = TextField che sa farsi controllare dal Form.
-                TextFormField(
-                  initialValue: nome,
-                  autofocus: true,
-                  decoration: const InputDecoration(labelText: 'Nome'),
-                  onChanged: (testo) => nome = testo,
-                  // Il controllo: restituisce il messaggio d'errore,
-                  // oppure null se va tutto bene.
-                  validator: (testo) {
-                    if (testo == null || testo.trim().isEmpty) {
-                      return 'Scrivi il nome';
-                    }
-                    return null;
-                  },
-                ),
-                // Serie e Ripetizioni affiancate, metà spazio ciascuna.
-                Row(
+        // StatefulBuilder: la finestra si ridisegna da sola quando
+        // aggiungi o togli un blocco (aggiornaFinestra = il suo setState).
+        return StatefulBuilder(
+          builder: (context, aggiornaFinestra) {
+            return AlertDialog(
+              // In alto invece che al centro: così i campi restano sopra
+              // la tastiera dell'iPhone e Safari non fa scorrere la pagina.
+              alignment: Alignment.topCenter,
+              // Con più blocchi la finestra è alta: così può scorrere.
+              scrollable: true,
+              // Titolo diverso se stiamo aggiungendo o modificando.
+              title: Text(
+                esistente == null ? 'Nuovo esercizio' : 'Modifica esercizio',
+              ),
+              content: Form(
+                key: chiaveModulo, // attacchiamo il "telecomando" al modulo
+                child: Column(
+                  // La colonna occupa solo l'altezza che le serve,
+                  // invece di allungarsi per tutto lo schermo.
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: TextFormField(
-                        initialValue: serieTesto,
-                        // Su iPhone apre il tastierino numerico.
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Serie'),
-                        onChanged: (testo) => serieTesto = testo,
-                        validator: (testo) {
-                          // Proviamo a leggere un numero intero:
-                          // null se il campo è vuoto o non è un numero.
-                          final numero = int.tryParse(testo ?? '');
-                          if (numero == null || numero < 1) {
-                            return 'Almeno 1';
-                          }
-                          return null;
-                        },
-                      ),
+                    // TextFormField = TextField che sa farsi controllare dal Form.
+                    TextFormField(
+                      initialValue: nome,
+                      autofocus: true,
+                      decoration: const InputDecoration(labelText: 'Nome'),
+                      onChanged: (testo) => nome = testo,
+                      // Il controllo: restituisce il messaggio d'errore,
+                      // oppure null se va tutto bene.
+                      validator: (testo) {
+                        if (testo == null || testo.trim().isEmpty) {
+                          return 'Scrivi il nome';
+                        }
+                        return null;
+                      },
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: TextFormField(
-                        initialValue: ripetizioniTesto,
-                        keyboardType: TextInputType.number,
-                        decoration:
-                            const InputDecoration(labelText: 'Ripetizioni'),
-                        onChanged: (testo) => ripetizioniTesto = testo,
-                        // Stesso controllo delle serie.
-                        validator: (testo) {
-                          final numero = int.tryParse(testo ?? '');
-                          if (numero == null || numero < 1) {
-                            return 'Almeno 1';
-                          }
-                          return null;
-                        },
+                    // Un gruppo di campi per ogni blocco.
+                    for (var i = 0; i < blocchi.length; i++) ...[
+                      const SizedBox(height: 16),
+                      // L'intestazione "Blocco 2" + cestino serve solo
+                      // quando i blocchi sono più di uno.
+                      if (blocchi.length > 1)
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Blocco ${i + 1}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              tooltip: 'Togli blocco',
+                              icon: const Icon(
+                                Icons.delete_outline,
+                                size: 20,
+                                color: coloreTestoSecondario,
+                              ),
+                              onPressed: () {
+                                aggiornaFinestra(() => blocchi.removeAt(i));
+                              },
+                            ),
+                          ],
+                        ),
+                      // ObjectKey: lega i campi a QUESTO blocco. Senza, se
+                      // togli il blocco 1, il blocco 2 erediterebbe i testi
+                      // sbagliati.
+                      Row(
+                        key: ObjectKey(blocchi[i]),
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: TextFormField(
+                              initialValue: blocchi[i].serie,
+                              // Su iPhone apre il tastierino numerico.
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(
+                                labelText: 'Serie',
+                              ),
+                              onChanged: (testo) => blocchi[i].serie = testo,
+                              validator: (testo) {
+                                // Proviamo a leggere un numero intero:
+                                // null se il campo è vuoto o non è un numero.
+                                final numero = int.tryParse(testo ?? '');
+                                if (numero == null || numero < 1) {
+                                  return 'Almeno 1';
+                                }
+                                return null;
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextFormField(
+                              initialValue: blocchi[i].ripetizioni,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(
+                                labelText: 'Rip.',
+                              ),
+                              onChanged: (testo) =>
+                                  blocchi[i].ripetizioni = testo,
+                              // Stesso controllo delle serie.
+                              validator: (testo) {
+                                final numero = int.tryParse(testo ?? '');
+                                if (numero == null || numero < 1) {
+                                  return 'Almeno 1';
+                                }
+                                return null;
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextFormField(
+                              initialValue: blocchi[i].carico,
+                              // Tastierino numerico con la virgola (per 62,5 kg).
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                decimal: true,
+                              ),
+                              decoration: const InputDecoration(
+                                labelText: 'Kg',
+                              ),
+                              onChanged: (testo) => blocchi[i].carico = testo,
+                              validator: (testo) {
+                                // Campo vuoto = va bene: in Salva diventa 0 kg
+                                // (corpo libero).
+                                if (testo == null || testo.trim().isEmpty) {
+                                  return null;
+                                }
+                                // Virgola → punto, poi numero decimale.
+                                final numero = double.tryParse(
+                                  testo.replaceAll(',', '.'),
+                                );
+                                if (numero == null || numero < 0) {
+                                  return 'Non valido';
+                                }
+                                return null;
+                              },
+                            ),
+                          ),
+                        ],
                       ),
+                    ],
+                    // Per serie con pesi o ripetizioni diverse (back-off,
+                    // dropset): ogni blocco è un gruppo di serie uguali.
+                    TextButton.icon(
+                      onPressed: () {
+                        aggiornaFinestra(
+                          () => blocchi.add(_BloccoInModifica()),
+                        );
+                      },
+                      icon: const Icon(Icons.add),
+                      label: const Text('Aggiungi blocco di serie'),
+                    ),
+                    TextFormField(
+                      initialValue: note,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(
+                        labelText: 'Note (facoltative)',
+                        hintText: 'es. superset con curl',
+                      ),
+                      onChanged: (testo) => note = testo,
                     ),
                   ],
                 ),
-                TextFormField(
-                  initialValue: caricoTesto,
-                  // Tastierino numerico con la virgola (per 62,5 kg).
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                    labelText: 'Kg (0 = corpo libero)',
+              ),
+              actions: [
+                // Elimina c'è solo quando modifichi un esercizio esistente.
+                if (esistente != null)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: Theme.of(context).colorScheme.error,
+                    ),
+                    onPressed: () => _confermaEliminazione(giorno, esistente),
+                    child: const Text('Elimina'),
                   ),
-                  onChanged: (testo) => caricoTesto = testo,
-                  validator: (testo) {
-                    // Campo vuoto = va bene: in Salva diventa 0 kg.
-                    if (testo == null || testo.trim().isEmpty) {
-                      return null;
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Annulla'),
+                ),
+                TextButton(
+                  onPressed: () {
+                    final tuttoOk = chiaveModulo.currentState!.validate();
+                    if (!tuttoOk) {
+                      return; // esce subito: niente salvataggio, finestra aperta
                     }
-                    // Come in Salva: virgola → punto, poi numero decimale.
-                    final numero = double.tryParse(testo.replaceAll(',', '.'));
-                    if (numero == null || numero < 0) {
-                      return 'Scrivi un numero da 0 in su (es. 62,5)';
-                    }
-                    return null;
+                    // L'esercizio con i dati scritti nei campi. Dal testo ai
+                    // numeri: tryParse dà null se il testo non è un numero,
+                    // ?? 0 vuol dire "se è null, usa 0". In Italia si scrive
+                    // 62,5 ma Dart vuole 62.5: virgola → punto.
+                    final nuovo = Esercizio(
+                      nome: nome,
+                      blocchi: [
+                        for (final b in blocchi)
+                          BloccoSerie(
+                            serie: int.tryParse(b.serie) ?? 0,
+                            ripetizioni: int.tryParse(b.ripetizioni) ?? 0,
+                            carico: double.tryParse(
+                                    b.carico.replaceAll(',', '.')) ??
+                                0,
+                          ),
+                      ],
+                      note: note.trim(),
+                    );
+
+                    _aggiornaESalva(() {
+                      if (esistente == null) {
+                        // Esercizio nuovo: lo aggiungiamo in fondo.
+                        giorno.esercizi.add(nuovo);
+                      } else {
+                        // Modifica: troviamo la posizione di quello vecchio
+                        // (0, 1, 2...) e mettiamo il nuovo al suo posto.
+                        final posizione = giorno.esercizi.indexOf(esistente);
+                        giorno.esercizi[posizione] = nuovo;
+                      }
+                    });
+                    Navigator.pop(context); // chiude la finestra
                   },
+                  child: const Text('Salva'),
                 ),
               ],
-            ),
-          ),
-          actions: [
-            // Elimina c'è solo quando modifichi un esercizio esistente.
-            if (esistente != null)
-              TextButton(
-                style: TextButton.styleFrom(
-                  foregroundColor: Theme.of(context).colorScheme.error,
-                ),
-                onPressed: () => _confermaEliminazione(giorno, esistente),
-                child: const Text('Elimina'),
-              ),
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Annulla'),
-            ),
-            TextButton(
-              onPressed: () {
-                final tuttoOk = chiaveModulo.currentState!.validate();
-                if (!tuttoOk) {
-                  return; // esce subito: niente salvataggio, finestra aperta
-                }
-                // Dal testo ai numeri. tryParse dà null se il testo
-                // non è un numero valido (es. vuoto o "abc");
-                // ?? 0 vuol dire "se è null, usa 0".
-                final serie = int.tryParse(serieTesto) ?? 0;
-                final ripetizioni = int.tryParse(ripetizioniTesto) ?? 0;
-                // In Italia si scrive 62,5 ma Dart vuole 62.5:
-                // sostituiamo la virgola col punto prima di convertire.
-                final carico =
-                    double.tryParse(caricoTesto.replaceAll(',', '.')) ?? 0;
-
-                // L'esercizio con i dati scritti nei campi.
-                final nuovo = Esercizio(
-                  nome: nome,
-                  serie: serie,
-                  ripetizioni: ripetizioni,
-                  carico: carico,
-                );
-
-                _aggiornaESalva(() {
-                  if (esistente == null) {
-                    // Esercizio nuovo: lo aggiungiamo in fondo.
-                    giorno.esercizi.add(nuovo);
-                  } else {
-                    // Modifica: troviamo la posizione di quello vecchio
-                    // (0, 1, 2...) e mettiamo il nuovo al suo posto.
-                    final posizione = giorno.esercizi.indexOf(esistente);
-                    giorno.esercizi[posizione] = nuovo;
-                  }
-                });
-                Navigator.pop(context); // chiude la finestra
-              },
-              child: const Text('Salva'),
-            ),
-          ],
+            );
+          },
         );
       },
     );
@@ -618,39 +717,8 @@ class _SchermataSchedaState extends State<SchermataScheda> {
               onTap: () => _apriModuloEsercizio(esercizio),
               child: Padding(
                 padding: const EdgeInsets.all(20),
-                child: Row(
-                  children: [
-                    // SINISTRA: nome + serie × ripetizioni.
-                    // Expanded prende tutto lo spazio libero e spinge il peso a destra.
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            esercizio.nome,
-                            style: testi.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${esercizio.serie} × ${esercizio.ripetizioni}',
-                            style: testi.bodyMedium?.copyWith(
-                              color: coloreTestoSecondario,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    // DESTRA: il peso, con lo stesso stile del nome.
-                    Text(
-                      '${esercizio.carico} kg',
-                      style: testi.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
+                // Nome + un blocco per riga + nota (stesso aspetto di Oggi).
+                child: DettaglioEsercizio(esercizio: esercizio),
               ),
             ),
           ),

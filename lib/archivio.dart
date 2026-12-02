@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'scheda.dart';
 import 'check_in.dart';
 import 'da_fare.dart';
+import 'diario.dart';
 
 // L'etichetta sotto cui salviamo la scheda nell'"armadietto".
 const _chiaveScheda = 'scheda';
@@ -115,4 +116,32 @@ Future<void> salvaDaFare(List<Attivita> elenco) async {
   final archivio = await SharedPreferences.getInstance();
   final listaMappe = [for (final attivita in elenco) attivita.toJson()];
   await archivio.setString(_chiaveDaFare, jsonEncode(listaMappe));
+}
+
+// ---- DIARIO ----
+const _chiaveDiario = 'diario';
+
+// Legge il diario degli allenamenti. Lista vuota se non c'è niente o se è rovinato.
+Future<List<AllenamentoFatto>> caricaDiario() async {
+  final archivio = await SharedPreferences.getInstance();
+  final testo = archivio.getString(_chiaveDiario);
+  if (testo == null) {
+    return [];
+  }
+  try {
+    final listaMappe = jsonDecode(testo) as List;
+    return [
+      for (final mappa in listaMappe)
+        AllenamentoFatto.fromJson(mappa as Map<String, dynamic>),
+    ];
+  } catch (errore) {
+    return [];
+  }
+}
+
+// Salva tutto il diario.
+Future<void> salvaDiario(List<AllenamentoFatto> elenco) async {
+  final archivio = await SharedPreferences.getInstance();
+  final listaMappe = [for (final allenamento in elenco) allenamento.toJson()];
+  await archivio.setString(_chiaveDiario, jsonEncode(listaMappe));
 }

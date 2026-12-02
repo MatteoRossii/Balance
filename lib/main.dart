@@ -38,6 +38,7 @@ Future<void> main() async {
 // Anche l'elenco dei check-in (lista vuota se non ce ne sono).
   elencoCheckIn = await caricaCheckIn();
 // La lista "Da fare", senza le voci spuntate prima di oggi.
+  elencoDiario = await caricaDiario();
   elencoDaFare = await caricaDaFare();
   elencoDaFare.removeWhere(
     (attivita) => !daMostrare(attivita, DateTime.now()),

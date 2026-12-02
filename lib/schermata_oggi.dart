@@ -11,6 +11,8 @@ import 'archivio.dart';
 import 'scheda.dart'; // GiornoAllenamento
 import 'schermata_scheda.dart'; // schedaAttuale
 import 'da_fare.dart';
+import 'dettaglio_esercizio.dart';
+import 'diario.dart';
 
 // Nomi in italiano. DateTime.weekday va da 1 (lunedì) a 7 (domenica),
 // DateTime.month da 1 (gennaio) a 12: le liste partono da 0, quindi -1.
@@ -73,6 +75,7 @@ List<CheckIn> elencoCheckIn = [];
 // La lista "Da fare" (persistente). All'avvio main() la riempie
 // togliendo le voci spuntate nei giorni precedenti.
 List<Attivita> elencoDaFare = [];
+List<AllenamentoFatto> elencoDiario = [];
 
 // StatefulWidget: la schermata deve ricordare le scelte del check-in.
 class SchermataOggi extends StatefulWidget {
@@ -409,10 +412,9 @@ class _SchermataOggiState extends State<SchermataOggi> {
                   Expanded(
                     child: Text(
                       attivita.testo,
-                      // Fatta → barrata e grigia; da fare → testo normale.
+                      // Fatta → grigia (senza barra); da fare → testo normale.
                       style: attivita.fatta
                           ? testi.bodyLarge?.copyWith(
-                              decoration: TextDecoration.lineThrough,
                               color: coloreTestoSecondario,
                             )
                           : testi.bodyLarge,
@@ -444,6 +446,8 @@ class _SchermataOggiState extends State<SchermataOggi> {
   @override
   Widget build(BuildContext context) {
     final testi = Theme.of(context).textTheme;
+    // L'allenamento segnato oggi (null se non ancora fatto).
+    final allenamentoOggi = allenamentoDiOggi(elencoDiario, DateTime.now());
 
     // ListView come nella Scheda: si può scorrere su schermi piccoli.
     return ListView(
@@ -676,6 +680,13 @@ class _SchermataOggiState extends State<SchermataOggi> {
                   FilledButton(
                     // onPressed null = pulsante disattivato (grigio).
                     onPressed: _puoiSalvare ? _salvaCheckIn : null,
+                    // Verde anche quando è disattivato, così l'app resta
+                    // colorata. Il pulsante però non si può premere finché
+                    // il check-in non è completo.
+                    style: FilledButton.styleFrom(
+                      disabledBackgroundColor: coloreAccento,
+                      disabledForegroundColor: Colors.white,
+                    ),
                     child: const Text('Salva check-in'),
                   ),
                 ],
@@ -685,9 +696,16 @@ class _SchermataOggiState extends State<SchermataOggi> {
         const SizedBox(height: 16),
         _cardDaFare(testi),
         const SizedBox(height: 16),
-        // Per ora il primo giorno della scheda; quale giorno tocca
-        // davvero lo deciderà il diario degli allenamenti.
-        _CardAllenamento(giorno: schedaAttuale.giorni.first),
+        // Oggi già fatto → card "✓ fatto"; altrimenti il giorno che tocca
+        // (quello dopo l'ultimo nel diario).
+        if (allenamentoOggi != null)
+          _CardAllenamentoFatto(allenamento: allenamentoOggi)
+        else
+          _CardAllenamento(
+            giorno: giornoDiOggi(schedaAttuale, elencoDiario),
+            // Dopo il salvataggio ridisegniamo Oggi: compare la card "fatto".
+            onSalvato: () => setState(() {}),
+          ),
       ],
     );
   }
@@ -696,9 +714,249 @@ class _SchermataOggiState extends State<SchermataOggi> {
 // Card "Allenamento di oggi": il giorno da fare, con esercizi e carichi
 // attuali presi dalla scheda.
 class _CardAllenamento extends StatelessWidget {
-  const _CardAllenamento({required this.giorno});
+  const _CardAllenamento({required this.giorno, required this.onSalvato});
 
   final GiornoAllenamento giorno;
+  // Funzione da chiamare dopo il salvataggio (la dà la schermata Oggi).
+  final VoidCallback onSalvato;
+
+  // Apre la finestra "Segna come fatto": per ogni blocco di ogni esercizio
+  // i kg e le ripetizioni (già compilati col piano). Salva nel diario e
+  // aggiorna i kg della scheda, ma solo se sono saliti.
+  void _apriSegnaComeFatto(BuildContext context) {
+    // Lo prendiamo ORA: dopo il salvataggio questa card sparisce e il
+    // suo context non sarebbe più valido per mostrare il messaggio.
+    final messaggi = ScaffoldMessenger.of(context);
+
+    // Un "telecomando" per ogni campo. Sono liste dentro liste:
+    // controllerKg[i][j] = kg del blocco j dell'esercizio i.
+    final controllerKg = [
+      for (final esercizio in giorno.esercizi)
+        [
+          for (final blocco in esercizio.blocchi)
+            TextEditingController(text: formattaKg(blocco.carico)),
+        ],
+    ];
+    final controllerRip = [
+      for (final esercizio in giorno.esercizi)
+        [
+          for (final blocco in esercizio.blocchi)
+            // Piano ripetuto per ogni serie: 3 × 6 → "6-6-6".
+            TextEditingController(
+              text: List.filled(blocco.serie, blocco.ripetizioni).join('-'),
+            ),
+        ],
+    ];
+    // Per ogni esercizio: cosa hai fatto l'ultima volta (o null).
+    final ultime = [
+      for (final esercizio in giorno.esercizi)
+        ultimaVolta(elencoDiario, esercizio.nome),
+    ];
+    // Messaggio di errore mostrato nella finestra (null = nessun errore).
+    String? errore;
+
+    // I due campi (Kg e Ripetizioni) del blocco j dell'esercizio i.
+    Widget campiBlocco(int i, int j) {
+      final blocco = giorno.esercizi[i].blocchi[j];
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            // Con più blocchi: "Blocco 2 · 1 × 12"; con uno solo: "3 × 6".
+            giorno.esercizi[i].blocchi.length > 1
+                ? 'Blocco ${j + 1} · ${blocco.serie} × ${blocco.ripetizioni}'
+                : '${blocco.serie} × ${blocco.ripetizioni}',
+            style: const TextStyle(
+              color: coloreTesto,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: controllerKg[i][j],
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(labelText: 'Kg'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: TextField(
+                  controller: controllerRip[i][j],
+                  decoration: const InputDecoration(labelText: 'Ripetizioni'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    showDialog(
+      context: context,
+      // StatefulBuilder: la finestra si può ridisegnare da sola
+      // (serve per far comparire il messaggio di errore).
+      builder: (contextFinestra) => StatefulBuilder(
+        builder: (contextFinestra, aggiornaFinestra) => AlertDialog(
+          alignment: Alignment.topCenter,
+          // Margini più stretti del solito: i riquadri e i campi hanno
+          // più spazio sugli iPhone piccoli.
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16),
+          contentPadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          // scrollable: se gli esercizi sono tanti, la finestra scorre.
+          scrollable: true,
+          title: const Text('Segna come fatto'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // i = posizione dell'esercizio, j = posizione del blocco.
+              for (var i = 0; i < giorno.esercizi.length; i++) ...[
+                if (i > 0) const SizedBox(height: 12),
+                // Ogni esercizio in un suo riquadro: sfondo grigio chiaro
+                // e bordo, così si vede dove finisce uno e inizia l'altro.
+                Container(
+                  // Larghezza piena, anche se il contenuto è stretto.
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: coloreSfondo,
+                    border: Border.all(color: coloreBordo),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        giorno.esercizi[i].nome,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
+                      ),
+                      if (ultime[i] != null)
+                        Text(
+                          'Ultima volta: ${ultime[i]!.riassunto}',
+                          style: const TextStyle(color: coloreTestoSecondario),
+                        ),
+                      for (var j = 0;
+                          j < giorno.esercizi[i].blocchi.length;
+                          j++) ...[
+                        const SizedBox(height: 12),
+                        campiBlocco(i, j),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+              if (errore != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Text(
+                    errore!,
+                    style: TextStyle(
+                      color: Theme.of(contextFinestra).colorScheme.error,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(contextFinestra),
+              child: const Text('Annulla'),
+            ),
+            TextButton(
+              onPressed: () {
+                // 1) Leggiamo e controlliamo i campi di ogni blocco.
+                final fatti = <EsercizioFatto>[];
+                for (var i = 0; i < giorno.esercizi.length; i++) {
+                  final esercizio = giorno.esercizi[i];
+                  final blocchiFatti = <BloccoFatto>[];
+                  for (var j = 0; j < esercizio.blocchi.length; j++) {
+                    final blocco = esercizio.blocchi[j];
+                    final kg = leggiKg(controllerKg[i][j].text);
+                    final rip = leggiRipetizioni(
+                      controllerRip[i][j].text,
+                      blocco.serie,
+                    );
+                    if (kg == null || rip == null) {
+                      final esempio = List.filled(
+                        blocco.serie,
+                        blocco.ripetizioni,
+                      ).join('-');
+                      aggiornaFinestra(() {
+                        errore = '${esercizio.nome} (${blocco.serie} × '
+                            '${blocco.ripetizioni}): controlla i dati. I kg '
+                            'devono essere un numero e le ripetizioni '
+                            '${blocco.serie} numeri separati da "-" '
+                            '(es. $esempio).';
+                      });
+                      return; // ci fermiamo: niente viene salvato
+                    }
+                    blocchiFatti.add(
+                      BloccoFatto(
+                        carico: kg,
+                        ripetizioniPreviste: blocco.ripetizioni,
+                        ripetizioniFatte: rip,
+                      ),
+                    );
+                  }
+                  fatti.add(
+                    EsercizioFatto(nome: esercizio.nome, blocchi: blocchiFatti),
+                  );
+                }
+
+                // 2) Una riga nel diario.
+                final adesso = DateTime.now();
+                elencoDiario.add(
+                  AllenamentoFatto(
+                    data: DateTime(adesso.year, adesso.month, adesso.day),
+                    nomeGiorno: giorno.nome,
+                    esercizi: fatti,
+                  ),
+                );
+                salvaDiario(elencoDiario);
+
+                // 3) Kg della scheda: ogni blocco si aggiorna SOLO se i kg
+                // sono saliti. Serie e ripetizioni del piano non cambiano.
+                for (var i = 0; i < giorno.esercizi.length; i++) {
+                  final vecchio = giorno.esercizi[i];
+                  giorno.esercizi[i] = Esercizio(
+                    nome: vecchio.nome,
+                    note: vecchio.note,
+                    blocchi: [
+                      for (var j = 0; j < vecchio.blocchi.length; j++)
+                        BloccoSerie(
+                          serie: vecchio.blocchi[j].serie,
+                          ripetizioni: vecchio.blocchi[j].ripetizioni,
+                          carico: fatti[i].blocchi[j].carico >
+                                  vecchio.blocchi[j].carico
+                              ? fatti[i].blocchi[j].carico
+                              : vecchio.blocchi[j].carico,
+                        ),
+                    ],
+                  );
+                }
+                salvaScheda(schedaAttuale);
+
+                Navigator.pop(contextFinestra);
+                onSalvato();
+                messaggi.showSnackBar(
+                  const SnackBar(content: Text('Allenamento salvato')),
+                );
+              },
+              child: const Text('Salva'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -734,37 +992,61 @@ class _CardAllenamento extends StatelessWidget {
               if (esercizio != giorno.esercizi.first) const Divider(),
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            esercizio.nome,
-                            style: testi.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            '${esercizio.serie} × ${esercizio.ripetizioni}',
-                            style: testi.bodyMedium?.copyWith(
-                              color: coloreTestoSecondario,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Text(
-                      '${esercizio.carico} kg',
-                      style: testi.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
+                child: DettaglioEsercizio(esercizio: esercizio),
               ),
             ],
+            // Il pulsante serve solo se c'è qualcosa da segnare.
+            if (giorno.esercizi.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => _apriSegnaComeFatto(context),
+                child: const Text('Segna come fatto'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Card mostrata al posto dell'allenamento quando oggi hai già segnato "fatto".
+class _CardAllenamentoFatto extends StatelessWidget {
+  const _CardAllenamentoFatto({required this.allenamento});
+
+  final AllenamentoFatto allenamento;
+
+  @override
+  Widget build(BuildContext context) {
+    final testi = Theme.of(context).textTheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Row(
+          children: [
+            const Icon(Icons.check_circle, color: coloreAccento),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Allenamento di oggi fatto',
+                    style: testi.titleMedium?.copyWith(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    allenamento.nomeGiorno,
+                    style: testi.bodyMedium?.copyWith(
+                      color: coloreTestoSecondario,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
