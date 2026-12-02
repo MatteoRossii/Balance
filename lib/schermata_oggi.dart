@@ -290,7 +290,6 @@ class _SchermataOggiState extends State<SchermataOggi> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          alignment: Alignment.topCenter, // per la tastiera dell'iPhone
           title: const Text('Nuova cosa da fare'),
           content: Form(
             key: chiaveModulo,

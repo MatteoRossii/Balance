@@ -382,8 +382,6 @@ class _SchermataSchedaState extends State<SchermataScheda> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          // In alto, per la tastiera dell'iPhone (come per gli esercizi).
-          alignment: Alignment.topCenter,
           title: Text(esistente == null ? 'Nuovo giorno' : 'Modifica giorno'),
           content: Form(
             key: chiaveModulo,
@@ -492,7 +490,6 @@ class _SchermataSchedaState extends State<SchermataScheda> {
         return StatefulBuilder(
           builder: (context, setStateFinestra) {
             return AlertDialog(
-              alignment: Alignment.topCenter,
               title: const Text('Programmazione'),
               content: Form(
                 key: chiaveModulo,
