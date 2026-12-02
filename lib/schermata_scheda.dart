@@ -106,9 +106,7 @@ class _SchermataSchedaState extends State<SchermataScheda> {
         return StatefulBuilder(
           builder: (context, aggiornaFinestra) {
             return AlertDialog(
-              // In alto invece che al centro: così i campi restano sopra
-              // la tastiera dell'iPhone e Safari non fa scorrere la pagina.
-              alignment: Alignment.topCenter,
+              // Niente `alignment`: la finestra resta centrata nello schermo.
               // Con più blocchi la finestra è alta: così può scorrere.
               scrollable: true,
               // Titolo diverso se stiamo aggiungendo o modificando.

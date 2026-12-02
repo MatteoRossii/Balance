@@ -779,7 +779,7 @@ class _CardAllenamento extends StatelessWidget {
       // (serve per far comparire il messaggio di errore).
       builder: (contextFinestra) => StatefulBuilder(
         builder: (contextFinestra, aggiornaFinestra) => AlertDialog(
-          alignment: Alignment.topCenter,
+          // Niente `alignment`: la finestra resta centrata nello schermo.
           insetPadding: const EdgeInsets.symmetric(horizontal: 16),
           contentPadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
           scrollable: true,
