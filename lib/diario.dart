@@ -112,6 +112,53 @@ class AllenamentoFatto {
   }
 }
 
+// La BOZZA dell'allenamento di oggi: gli esercizi già segnati mentre ti
+// alleni, in attesa del "Salva allenamento" finale. Si salva sul telefono
+// a ogni esercizio, così non perdi niente se l'iPhone si blocca o Safari
+// ricarica la pagina. Vale solo per oggi e per quel giorno della scheda.
+class BozzaAllenamento {
+  final DateTime data; // solo giorno/mese/anno
+  final String nomeGiorno; // il giorno della scheda: "Giorno A"...
+  final List<EsercizioFatto> fatti; // solo gli esercizi già segnati
+
+  const BozzaAllenamento({
+    required this.data,
+    required this.nomeGiorno,
+    required this.fatti,
+  });
+
+  // Una bozza NUOVA con questo esercizio dentro: se era già segnato
+  // (lo stai correggendo) prende il suo posto, altrimenti si aggiunge.
+  // I campi sono final: non si modifica la bozza, se ne crea una nuova.
+  BozzaAllenamento conEsercizio(EsercizioFatto nuovo) {
+    final lista = [
+      for (final fatto in fatti)
+        if (fatto.nome != nuovo.nome) fatto,
+      nuovo,
+    ];
+    return BozzaAllenamento(data: data, nomeGiorno: nomeGiorno, fatti: lista);
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'data': data.toIso8601String(),
+      'nomeGiorno': nomeGiorno,
+      'fatti': [for (final fatto in fatti) fatto.toJson()],
+    };
+  }
+
+  factory BozzaAllenamento.fromJson(Map<String, dynamic> json) {
+    return BozzaAllenamento(
+      data: DateTime.parse(json['data'] as String),
+      nomeGiorno: json['nomeGiorno'] as String,
+      fatti: [
+        for (final mappa in json['fatti'] as List)
+          EsercizioFatto.fromJson(mappa as Map<String, dynamic>),
+      ],
+    );
+  }
+}
+
 // ============================================================
 // REGOLE sul diario (solo logica, niente grafica)
 // ============================================================
@@ -188,4 +235,20 @@ List<int>? leggiRipetizioni(String testo, int serie) {
     return null;
   }
   return numeri;
+}
+
+// REGOLA: la bozza conta solo se è di OGGI e del giorno della scheda che
+// tocca adesso. Una bozza di ieri (o di un altro giorno) si ignora.
+BozzaAllenamento? bozzaDiOggi(
+  BozzaAllenamento? bozza,
+  GiornoAllenamento giorno,
+  DateTime oggi,
+) {
+  if (bozza == null) {
+    return null;
+  }
+  if (!stessoGiorno(bozza.data, oggi) || bozza.nomeGiorno != giorno.nome) {
+    return null;
+  }
+  return bozza;
 }

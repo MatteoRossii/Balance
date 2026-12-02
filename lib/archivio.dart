@@ -145,3 +145,33 @@ Future<void> salvaDiario(List<AllenamentoFatto> elenco) async {
   final listaMappe = [for (final allenamento in elenco) allenamento.toJson()];
   await archivio.setString(_chiaveDiario, jsonEncode(listaMappe));
 }
+
+// ---- BOZZA DELL'ALLENAMENTO DI OGGI ----
+const _chiaveBozza = 'bozza';
+
+// Legge la bozza salvata. null se non c'è o se è rovinata.
+Future<BozzaAllenamento?> caricaBozza() async {
+  final archivio = await SharedPreferences.getInstance();
+  final testo = archivio.getString(_chiaveBozza);
+  if (testo == null) {
+    return null;
+  }
+  try {
+    final mappa = jsonDecode(testo) as Map<String, dynamic>;
+    return BozzaAllenamento.fromJson(mappa);
+  } catch (errore) {
+    return null;
+  }
+}
+
+// Salva la bozza (a ogni esercizio segnato).
+Future<void> salvaBozza(BozzaAllenamento bozza) async {
+  final archivio = await SharedPreferences.getInstance();
+  await archivio.setString(_chiaveBozza, jsonEncode(bozza.toJson()));
+}
+
+// Cancella la bozza (dopo il "Salva allenamento" finale).
+Future<void> cancellaBozza() async {
+  final archivio = await SharedPreferences.getInstance();
+  await archivio.remove(_chiaveBozza);
+}
