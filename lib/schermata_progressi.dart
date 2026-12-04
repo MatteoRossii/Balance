@@ -12,7 +12,9 @@ import 'archivio.dart';
 import 'backup.dart';
 import 'schermata_oggi.dart'; // elencoCheckIn, elencoDaFare, elencoDiario, bozzaOggi
 import 'schermata_scheda.dart'; // schedaAttuale
+import 'spazio_sicuro.dart';
 import 'tema.dart';
+import 'versione.dart';
 
 class SchermataProgressi extends StatelessWidget {
   const SchermataProgressi({super.key});
@@ -274,6 +276,16 @@ class SchermataProgressi extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ),
+        // Riga informativa piccola: quale versione sta girando e quanto
+        // spazio lascia libero l'iPhone in basso. Serve per capire i problemi.
+        const SizedBox(height: 16),
+        Center(
+          child: Text(
+            'Versione $versioneApp · spazio in basso '
+            '${spazioSicuroInBasso().round()} px',
+            style: testi.bodySmall?.copyWith(color: coloreTestoSecondario),
           ),
         ),
       ],

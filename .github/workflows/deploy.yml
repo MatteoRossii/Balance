@@ -30,7 +30,10 @@ jobs:
       # --no-web-resources-cdn: CanvasKit (il motore grafico, ~7 MB) viene
       # servito dal nostro sito invece che dai server di Google, così finisce
       # nella copia salvata sul telefono e l'app parte anche senza rete.
-      - run: flutter build web --release --base-href /Balance/ --no-web-resources-cdn
+      # --dart-define=VERSIONE=...: l'app può mostrare da quale commit è stata
+      # costruita (lib/versione.dart), utile per capire quale versione gira
+      # sul telefono.
+      - run: flutter build web --release --base-href /Balance/ --no-web-resources-cdn --dart-define=VERSIONE=${GITHUB_SHA::7}
       # Il service worker di Flutter 3.27.4 calcola il nome dei file togliendo
       # solo l'indirizzo base ("https://sito"), quindi per il nostro sito in
       # sottocartella ottiene "Balance/main.dart.js", che non è nell'elenco

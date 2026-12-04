@@ -39,17 +39,32 @@
        alla Home). Il browser lo conosce come env(safe-area-inset-bottom), ma
        Flutter 3.27.4 non lo passa all'app: lo leggiamo qui e lo chiede
        lib/spazio_sicuro.dart. Misuriamo un elemento invisibile che ha quel
-       valore come padding. -->
+       valore come padding.
+       Su iPhone la lettura può dare 0 in certi momenti (per esempio dopo che
+       tocchi un'altra sezione), ma la barretta non sparisce: se abbiamo già
+       letto un valore maggiore di 0 lo teniamo e non lo abbassiamo più. -->
   <script>
+    window.balanceInsetBassoLetto = 0; // l'ultimo valore buono (maggiore di 0)
     window.balanceInsetBasso = function () {
       var prova = document.createElement('div');
       prova.style.cssText =
         'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)';
-      document.body.appendChild(prova);
+      (document.body || document.documentElement).appendChild(prova);
       var valore = parseFloat(getComputedStyle(prova).paddingBottom) || 0;
-      document.body.removeChild(prova);
-      return valore;
+      prova.parentNode.removeChild(prova);
+      if (valore > window.balanceInsetBassoLetto) {
+        window.balanceInsetBassoLetto = valore;
+      }
+      return window.balanceInsetBassoLetto;
     };
+    // Lettura anticipata: appena la pagina è pronta, prima ancora che l'app
+    // parta, così il valore è già memorizzato quando serve.
+    window.addEventListener('DOMContentLoaded', function () {
+      window.balanceInsetBasso();
+    });
+    window.addEventListener('load', function () {
+      window.balanceInsetBasso();
+    });
   </script>
 </head>
 <body>
