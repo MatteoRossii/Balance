@@ -31,6 +31,19 @@ jobs:
       # servito dal nostro sito invece che dai server di Google, così finisce
       # nella copia salvata sul telefono e l'app parte anche senza rete.
       - run: flutter build web --release --base-href /Balance/ --no-web-resources-cdn
+      # Il service worker di Flutter 3.27.4 calcola il nome dei file togliendo
+      # solo l'indirizzo base ("https://sito"), quindi per il nostro sito in
+      # sottocartella ottiene "Balance/main.dart.js", che non è nell'elenco
+      # dei file salvati ("main.dart.js"): non serve mai nulla dalla cache e
+      # offline resta la pagina "nessuna connessione". Qui gli diciamo di
+      # togliere l'indirizzo con la sottocartella (lo "scope").
+      # I due grep fanno fallire la build se il file di Flutter cambia forma
+      # (meglio un errore visibile che un'app che di nuovo non va offline).
+      - name: Correggi il service worker per la sottocartella /Balance/
+        run: |
+          grep -q "var origin = self.location.origin;" build/web/flutter_service_worker.js
+          sed -i "s|var origin = self.location.origin;|var origin = self.registration.scope.slice(0, -1);|g" build/web/flutter_service_worker.js
+          grep -q "self.registration.scope" build/web/flutter_service_worker.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
