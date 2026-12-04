@@ -2,7 +2,7 @@
 
 > **Per Claude:** leggi questo file all'inizio di ogni sessione, insieme a `CLAUDE.md`.
 > Aggiornalo alla fine di ogni sessione (o quando Matteo lo chiede).
-> Ultimo aggiornamento: **04/12/2026**. Offline e barra in basso: **sistemati e verificati su iPhone**. **Non ancora committati:** il **logo nuovo** e il **backup dei dati** (copia/incolla, in Progressi), vedi §2 e §3.
+> Ultimo aggiornamento: **04/12/2026**, ultimo commit `c78bf90 risoluzione icone`, **tutto pubblicato e verificato su iPhone** da Matteo ("funziona tutto"): offline, barra in basso sopra la barretta, **logo nuovo** (reinstallato l'app dopo il backup) e **backup dei dati**. Niente in sospeso. Matteo ha deciso di **lasciare il logo com'è per ora** ("poi al massimo la modifichiamo").
 > **Sezione Scheda completata** (con **blocchi di serie**). Sezione **Oggi**: check-in ✓, Da fare ✓, **Allenamento di oggi completo ✓** (esercizi segnati uno alla volta con bozza, "Salva allenamento", diario, "Ultima volta", card "✓ fatto").
 > **Ora: verificare l'offline sul telefono**, poi **Consiglio** dentro la card Allenamento (vedi §3).
 > Dal 28/11 Matteo ha attivato lo stile **caveman** (risposte asciutte): stesso metodo, meno parole di contorno.
@@ -133,12 +133,11 @@ Spiegati solo di sfuggita: `num`/`toDouble()`, `WidgetsFlutterBinding.ensureInit
 ### ✓ Fatto il 2/12: diario + blocchi di serie + allenamento in tempo reale
 D1-bis, D2, D3, D4, D5, blocchi di serie, riquadri per esercizio, **bozza in tempo reale**, finestre centrate (vedi §2). Provati con test temporanei (320/390, anche "riapertura app" a metà allenamento), poi cancellati. Tutto committato, pushato e **pubblicato** (ultimo commit `1dcef7e`).
 
-### ▶ Da fare subito: backup + logo
-1. Commit + push: `git add lib logo web sonoqui.md` / `git commit -m "backup dei dati e logo nuovo"` / `git push`; controllare che Actions diventi verde. Sul telefono servono **due aperture online** per ricevere la versione nuova (offline-first).
-2. **Provare il backup sull'iPhone**: Progressi → "Copia backup" → incollare in Note e controllare che il testo ci sia tutto (inizia con `{` e finisce con `}`) → solo allora reinstallare. Per essere sicuri, provare anche "Ripristina da backup" **prima** di reinstallare (con gli stessi dati: deve dire "Dati ripristinati" e non cambiare niente).
-3. **Reinstallare l'app** (togliere dalla Home e riaggiungere da Safari) per vedere il logo nuovo, poi ripristinare il backup. Su computer/Android il logo si vede da solo dopo l'aggiornamento.
+### ✓ Fatto il 4/12: offline, barra in basso, logo, backup
+Tutto committato, pubblicato e provato da Matteo sull'iPhone (vedi Decisioni: "Offline", "Barra in basso…", "Logo", "Backup dei dati"). Per rifare il logo in futuro: stesse regole in "Logo" e sorgenti SVG in `logo/` (su iPhone l'icona si vede solo reinstallando l'app: **fare prima il backup** da Progressi).
+**Promemoria per Matteo:** fare ogni tanto "Copia backup" (Progressi) e incollarlo in Note: non c'è backup automatico.
 
-### (fatto) offline (seconda correzione)
+### (fatto) offline (seconda correzione, vedi sopra)
 1. Commit + push di `deploy.yml` (e di questo file): `git add .github sonoqui.md` / `git commit -m "offline: correzione del service worker per /Balance/"` / `git push`. Controllare che l'esecuzione in Actions diventi **verde** (se è rossa, è il `grep` che ha trovato un file diverso: incollare l'errore).
 2. **Provare sul telefono**: aprire l'app **online** e aspettare, chiuderla del tutto, riaprirla **online** (seconda apertura), chiuderla, poi **modalità aereo** e riaprirla: deve partire con scheda e diario. Se resta bianca/errore, chiedere cosa vede e indagare (Safari su Mac collegato → Sviluppo → Service Workers / Archiviazione).
 3. Se funziona: segnare "offline verificato su iPhone" nelle Decisioni.
