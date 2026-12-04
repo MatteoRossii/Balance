@@ -13,6 +13,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 // Importa i colori e lo stile (card, pulsanti, barra) da lib/tema.dart.
 import 'tema.dart';
+import 'spazio_sicuro.dart';
 import 'schermata_scheda.dart';
 import 'schermata_oggi.dart';
 // Lettura della scheda salvata sul telefono.
@@ -140,27 +141,53 @@ class _NavigazioneState extends State<Navigazione> {
 
       // ---- BARRA IN BASSO ----
       // Sta fuori dal body, quindi resta larga quanto lo schermo.
-      bottomNavigationBar: NavigationBar(
-        // Quale voce è evidenziata.
-        selectedIndex: _indiceSelezionato,
-        // Chiamata quando tocchi una voce; `indice` è la posizione toccata.
-        // setState dice a Flutter di ridisegnare con il nuovo valore:
-        // senza setState il numero cambierebbe ma lo schermo no.
-        onDestinationSelected: (indice) {
-          setState(() => _indiceSelezionato = indice);
-        },
-        // Le 4 voci. DOVE OPERARE: per cambiare icone o nomi delle sezioni.
-        // Se ne aggiungi o togli una, aggiorna anche `_titoli` sopra.
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.today), label: 'Oggi'),
-          NavigationDestination(
-              icon: Icon(Icons.fitness_center), label: 'Scheda'),
-          NavigationDestination(
-              icon: Icon(Icons.calendar_month), label: 'Calendario'),
-          NavigationDestination(
-              icon: Icon(Icons.show_chart), label: 'Progressi'),
-        ],
+      bottomNavigationBar: _BarraInBasso(
+        child: NavigationBar(
+          // Quale voce è evidenziata.
+          selectedIndex: _indiceSelezionato,
+          // Chiamata quando tocchi una voce; `indice` è la posizione toccata.
+          // setState dice a Flutter di ridisegnare con il nuovo valore:
+          // senza setState il numero cambierebbe ma lo schermo no.
+          onDestinationSelected: (indice) {
+            setState(() => _indiceSelezionato = indice);
+          },
+          // Le 4 voci. DOVE OPERARE: per cambiare icone o nomi delle sezioni.
+          // Se ne aggiungi o togli una, aggiorna anche `_titoli` sopra.
+          destinations: const [
+            NavigationDestination(icon: Icon(Icons.today), label: 'Oggi'),
+            NavigationDestination(
+                icon: Icon(Icons.fitness_center), label: 'Scheda'),
+            NavigationDestination(
+                icon: Icon(Icons.calendar_month), label: 'Calendario'),
+            NavigationDestination(
+                icon: Icon(Icons.show_chart), label: 'Progressi'),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+// Aggiunge sotto la barra lo spazio per la barretta dell'iPhone, dello
+// stesso colore della barra (così sembra un pezzo unico). Flutter 3.27.4 sul
+// web non sa quanto è alta (vedi lib/spazio_sicuro.dart).
+class _BarraInBasso extends StatelessWidget {
+  const _BarraInBasso({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    // Se Flutter (in una versione più nuova) già riserva lo spazio, la
+    // NavigationBar lo aggiunge da sola: noi mettiamo solo quello che manca,
+    // altrimenti verrebbe contato due volte.
+    final giaRiservato = MediaQuery.paddingOf(context).bottom;
+    final mancante = spazioSicuroInBasso() - giaRiservato;
+
+    return Container(
+      color: coloreCard,
+      padding: EdgeInsets.only(bottom: mancante > 0 ? mancante : 0),
+      child: child,
     );
   }
 }

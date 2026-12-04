@@ -34,6 +34,23 @@
 
   <title>Balance</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- Quanto spazio lascia libero l'iPhone in basso (la barretta per tornare
+       alla Home). Il browser lo conosce come env(safe-area-inset-bottom), ma
+       Flutter 3.27.4 non lo passa all'app: lo leggiamo qui e lo chiede
+       lib/spazio_sicuro.dart. Misuriamo un elemento invisibile che ha quel
+       valore come padding. -->
+  <script>
+    window.balanceInsetBasso = function () {
+      var prova = document.createElement('div');
+      prova.style.cssText =
+        'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)';
+      document.body.appendChild(prova);
+      var valore = parseFloat(getComputedStyle(prova).paddingBottom) || 0;
+      document.body.removeChild(prova);
+      return valore;
+    };
+  </script>
 </head>
 <body>
   <script src="flutter_bootstrap.js" async></script>
