@@ -16,6 +16,7 @@ import 'tema.dart';
 import 'spazio_sicuro.dart';
 import 'schermata_scheda.dart';
 import 'schermata_oggi.dart';
+import 'schermata_progressi.dart';
 // Lettura della scheda salvata sul telefono.
 import 'archivio.dart';
 import 'da_fare.dart';
@@ -133,6 +134,7 @@ class _NavigazioneState extends State<Navigazione> {
             child: switch (_indiceSelezionato) {
               0 => const SchermataOggi(),
               1 => const SchermataScheda(),
+              3 => const SchermataProgressi(),
               _ => Center(child: Text(_titoli[_indiceSelezionato])),
             },
           ),

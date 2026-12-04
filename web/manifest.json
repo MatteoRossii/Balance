@@ -3,9 +3,9 @@
     "short_name": "Balance",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0E7C66",
+    "theme_color": "#0E7C66",
+    "description": "Allenamento e studio in equilibrio.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -1,0 +1,282 @@
+// ============================================================
+// schermata_progressi.dart – sezione "Progressi" della barra in basso
+//
+// Per ora contiene solo la card "Backup dei dati". Grafici e andamento
+// dei carichi arriveranno dopo, sopra questa card.
+// ============================================================
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; // Clipboard: gli "appunti" del telefono
+
+import 'archivio.dart';
+import 'backup.dart';
+import 'schermata_oggi.dart'; // elencoCheckIn, elencoDaFare, elencoDiario, bozzaOggi
+import 'schermata_scheda.dart'; // schedaAttuale
+import 'tema.dart';
+
+class SchermataProgressi extends StatelessWidget {
+  const SchermataProgressi({super.key});
+
+  // Raccoglie tutti i dati che oggi l'app tiene in memoria.
+  DatiBackup _datiAttuali() {
+    return DatiBackup(
+      scheda: schedaAttuale,
+      checkIn: elencoCheckIn,
+      daFare: elencoDaFare,
+      diario: elencoDiario,
+      bozza: bozzaOggi,
+    );
+  }
+
+  // "Copia backup": mette il testo del backup negli appunti del telefono.
+  Future<void> _copiaBackup(BuildContext context) async {
+    final testo = creaBackup(_datiAttuali(), DateTime.now());
+    final messaggi = ScaffoldMessenger.of(context);
+    try {
+      await Clipboard.setData(ClipboardData(text: testo));
+      final kb = (testo.length / 1024).ceil();
+      messaggi.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Backup copiato ($kb KB). Incollalo in un posto sicuro, '
+            'per esempio nell\'app Note.',
+          ),
+        ),
+      );
+    } catch (errore) {
+      // Se il telefono non lascia copiare, mostriamo il testo da
+      // selezionare e copiare a mano.
+      if (context.mounted) {
+        _mostraTestoDaCopiare(context, testo);
+      }
+    }
+  }
+
+  // Piano B: il testo del backup in una finestra, da selezionare a mano.
+  void _mostraTestoDaCopiare(BuildContext context, String testo) {
+    showDialog(
+      context: context,
+      builder: (contextFinestra) => AlertDialog(
+        title: const Text('Copia il testo a mano'),
+        scrollable: true,
+        content: SelectableText(testo),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(contextFinestra),
+            child: const Text('Chiudi'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // "Ripristina da backup": finestra dove incollare il testo.
+  void _apriRipristino(BuildContext context) {
+    final messaggi = ScaffoldMessenger.of(context);
+    final controllerTesto = TextEditingController();
+    // Messaggio d'errore mostrato nella finestra (null = nessuno).
+    String? errore;
+
+    showDialog(
+      context: context,
+      builder: (contextFinestra) => StatefulBuilder(
+        builder: (contextFinestra, aggiornaFinestra) => AlertDialog(
+          title: const Text('Ripristina da backup'),
+          scrollable: true,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Incolla qui il testo del backup. I dati che hai adesso '
+                'verranno sostituiti.',
+                style: TextStyle(color: coloreTestoSecondario),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controllerTesto,
+                minLines: 4,
+                maxLines: 8,
+                keyboardType: TextInputType.multiline,
+                decoration: const InputDecoration(
+                  hintText: 'Incolla il backup',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              TextButton.icon(
+                // Mette nella casella il testo copiato in precedenza.
+                onPressed: () async {
+                  final appunti = await Clipboard.getData(Clipboard.kTextPlain);
+                  controllerTesto.text = appunti?.text ?? '';
+                },
+                icon: const Icon(Icons.content_paste),
+                label: const Text('Incolla dagli appunti'),
+              ),
+              if (errore != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    errore!,
+                    style: TextStyle(
+                      color: Theme.of(contextFinestra).colorScheme.error,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(contextFinestra),
+              child: const Text('Annulla'),
+            ),
+            TextButton(
+              onPressed: () {
+                // 1) Leggiamo e controlliamo TUTTO il testo prima di toccare
+                // qualsiasi dato: se c'è un problema, non cambia niente.
+                final DatiBackup dati;
+                try {
+                  dati = leggiBackup(controllerTesto.text);
+                } on FormatException catch (problema) {
+                  aggiornaFinestra(() => errore = problema.message);
+                  return;
+                }
+                // 2) Il testo è valido: chiediamo conferma.
+                _chiediConferma(contextFinestra, dati, () {
+                  Navigator.pop(contextFinestra); // chiude la finestra
+                  messaggi.showSnackBar(
+                    const SnackBar(content: Text('Dati ripristinati')),
+                  );
+                });
+              },
+              child: const Text('Ripristina'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Ultima conferma: dice cosa c'è nel backup e che i dati attuali
+  // verranno sostituiti. Se confermi, applica e poi chiama `alTermine`.
+  void _chiediConferma(
+    BuildContext context,
+    DatiBackup dati,
+    VoidCallback alTermine,
+  ) {
+    showDialog(
+      context: context,
+      builder: (contextConferma) => AlertDialog(
+        title: const Text('Sostituire i dati?'),
+        content: Text(
+          'Il backup contiene ${dati.scheda.giorni.length} giorni di scheda, '
+          '${dati.diario.length} allenamenti nel diario e '
+          '${dati.checkIn.length} check-in.\n\n'
+          'I dati che hai ora nell\'app verranno sostituiti.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(contextConferma),
+            child: const Text('Annulla'),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(contextConferma).colorScheme.error,
+            ),
+            onPressed: () async {
+              Navigator.pop(contextConferma);
+              await _applica(dati);
+              alTermine();
+            },
+            child: const Text('Sostituisci'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Mette i dati del backup al posto di quelli attuali, in memoria e sul
+  // telefono. Le altre sezioni (Oggi, Scheda) rileggono i dati quando le
+  // apri, quindi non serve altro.
+  Future<void> _applica(DatiBackup dati) async {
+    schedaAttuale = dati.scheda;
+    elencoCheckIn = dati.checkIn;
+    elencoDaFare = dati.daFare;
+    elencoDiario = dati.diario;
+    bozzaOggi = dati.bozza;
+
+    await salvaScheda(schedaAttuale);
+    await salvaCheckIn(elencoCheckIn);
+    await salvaDaFare(elencoDaFare);
+    await salvaDiario(elencoDiario);
+    final bozza = bozzaOggi;
+    if (bozza != null) {
+      await salvaBozza(bozza);
+    } else {
+      await cancellaBozza();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final testi = Theme.of(context).textTheme;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        // Titolo pagina: 28 grassetto (CLAUDE.md, "Grafica").
+        Text(
+          'Progressi',
+          style: testi.headlineMedium?.copyWith(
+            fontSize: 28,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Grafici e andamento dei carichi: in arrivo.',
+          style: testi.bodyMedium?.copyWith(color: coloreTestoSecondario),
+        ),
+        const SizedBox(height: 16),
+
+        // ---- BACKUP ----
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Backup dei dati',
+                  style: testi.titleMedium?.copyWith(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'I tuoi dati (scheda, diario, check-in) stanno solo su '
+                  'questo telefono. Se reinstalli l\'app, o iOS li cancella, '
+                  'si perdono. Copia il backup e conservalo, per esempio '
+                  'nell\'app Note.',
+                  style: testi.bodyMedium?.copyWith(
+                    color: coloreTestoSecondario,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () => _copiaBackup(context),
+                  child: const Text('Copia backup'),
+                ),
+                const SizedBox(height: 12),
+                FilledButton.tonal(
+                  onPressed: () => _apriRipristino(context),
+                  child: const Text('Ripristina da backup'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

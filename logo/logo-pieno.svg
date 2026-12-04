@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="Balance: manubrio in equilibrio">
+  <rect width="1024" height="1024" fill="#0E7C66"/>
+  <g transform="translate(512 512) scale(1) translate(-512 -512)">
+    <rect x="192" y="472" width="640" height="80" rx="40" fill="#FFFFFF"/>
+    <path d="M212 448 A140 140 0 0 1 492 448 Z" fill="#FFFFFF"/>
+    <path d="M532 576 A140 140 0 0 0 812 576 Z" fill="#E3F2EE"/>
+  </g>
+</svg>
