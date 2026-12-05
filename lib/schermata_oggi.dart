@@ -13,6 +13,7 @@ import 'schermata_scheda.dart'; // schedaAttuale
 import 'da_fare.dart';
 import 'dettaglio_esercizio.dart';
 import 'diario.dart';
+import 'regole.dart';
 
 // Nomi in italiano. DateTime.weekday va da 1 (lunedì) a 7 (domenica),
 // DateTime.month da 1 (gennaio) a 12: le liste partono da 0, quindi -1.
@@ -708,6 +709,7 @@ class _SchermataOggiState extends State<SchermataOggi> {
           _CardAllenamento(
             giorno: giornoOggi,
             bozza: bozzaDiOggi(bozzaOggi, giornoOggi, DateTime.now()),
+            consiglio: consiglioDiOggi(_checkInOggi),
             // Ogni esercizio segnato e il salvataggio finale ridisegnano Oggi.
             onCambiato: () => setState(() {}),
           ),
@@ -723,12 +725,15 @@ class _CardAllenamento extends StatelessWidget {
   const _CardAllenamento({
     required this.giorno,
     required this.bozza,
+    required this.consiglio,
     required this.onCambiato,
   });
 
   final GiornoAllenamento giorno;
   // Gli esercizi già segnati oggi (null = ancora nessuno).
   final BozzaAllenamento? bozza;
+  // Il consiglio di oggi (regole.dart), o null se non ce n'è.
+  final String? consiglio;
   // Da chiamare quando bozza o diario cambiano (la dà la schermata Oggi).
   final VoidCallback onCambiato;
 
@@ -1120,6 +1125,19 @@ class _CardAllenamento extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
+            // Il consiglio: riquadro verde chiaro, solo se c'è.
+            if (consiglio != null) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: coloreVerdeChiaro,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Text(consiglio!, style: testi.bodyMedium),
+              ),
+              const SizedBox(height: 12),
+            ],
             if (giorno.esercizi.isEmpty)
               Text(
                 'Nessun esercizio: aggiungili nella sezione Scheda.',
