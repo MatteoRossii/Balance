@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Balance — logo B</title>
+  <rect width="512" height="512" fill="#080808"/>
+  <!-- Upper, white half of the interlocking B -->
+  <path fill="#FFFFFF" d="
+    M128 104
+    H309
+    C350 104 380 133 380 172
+    C380 198 366 219 343 231
+    L296 231
+    L344 176
+    C352 166 345 156 333 156
+    H190
+    V225
+    L128 272
+    Z"/>
+  <!-- Lower, green half of the interlocking B -->
+  <path fill="#0E7C66" d="
+    M128 310
+    L250 224
+    H323
+    C370 224 405 255 405 300
+    C405 346 370 380 323 380
+    H160
+    L250 316
+    H315
+    C331 316 340 307 340 294
+    C340 281 331 272 315 272
+    H250
+    L128 360
+    Z"/>
+</svg>
