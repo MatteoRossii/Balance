@@ -66,6 +66,21 @@
       window.balanceInsetBasso();
     });
   </script>
+
+  <!-- Tastiera dell'iPhone: Flutter sposta già da solo le finestre sopra la
+       tastiera, ma Safari in più fa scorrere tutta la pagina verso l'alto, e
+       i due spostamenti si sommano. Qui rimettiamo la pagina al suo posto. -->
+  <script>
+    if (window.visualViewport) {
+      var rimettiAPosto = function () {
+        if (window.visualViewport.offsetTop > 0 || window.scrollY > 0) {
+          window.scrollTo(0, 0);
+        }
+      };
+      window.visualViewport.addEventListener('scroll', rimettiAPosto);
+      window.visualViewport.addEventListener('resize', rimettiAPosto);
+    }
+  </script>
 </head>
 <body>
   <script src="flutter_bootstrap.js" async></script>
