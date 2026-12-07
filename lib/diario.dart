@@ -41,7 +41,15 @@ class EsercizioFatto {
   final String nome;
   final List<BloccoFatto> blocchi;
 
-  const EsercizioFatto({required this.nome, required this.blocchi});
+  // Spuntato "La prossima volta aumento": lo decidi tu (l'app non può
+  // sapere se la tecnica era buona).
+  final bool aumenta;
+
+  const EsercizioFatto({
+    required this.nome,
+    required this.blocchi,
+    this.aumenta = false,
+  });
 
   // Riassunto in una riga: "40 kg · 8-8  +  30 kg · 12".
   String get riassunto {
@@ -55,6 +63,7 @@ class EsercizioFatto {
     return {
       'nome': nome,
       'blocchi': [for (final blocco in blocchi) blocco.toJson()],
+      'aumenta': aumenta,
     };
   }
 
@@ -69,7 +78,12 @@ class EsercizioFatto {
       // Formato vecchio (prima dei blocchi): un solo blocco.
       blocchi = [BloccoFatto.fromJson(json)];
     }
-    return EsercizioFatto(nome: json['nome'] as String, blocchi: blocchi);
+    return EsercizioFatto(
+      nome: json['nome'] as String,
+      blocchi: blocchi,
+      // I dati salvati prima non hanno questa voce: vale "no".
+      aumenta: json['aumenta'] as bool? ?? false,
+    );
   }
 }
 

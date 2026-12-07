@@ -774,6 +774,10 @@ class _CardAllenamento extends StatelessWidget {
         ),
     ];
     final ultima = ultimaVolta(elencoDiario, esercizio.nome);
+    final daProvare = kgDaProvare(ultima, esercizio);
+    // La casella parte spenta (accesa solo se stai correggendo un
+    // esercizio in cui l'avevi già spuntata).
+    var aumenta = usaPrecedente && precedente.aumenta;
     // Messaggio di errore mostrato nella finestra (null = nessun errore).
     String? errore;
 
@@ -804,6 +808,15 @@ class _CardAllenamento extends StatelessWidget {
                 Text(
                   'Ultima volta: ${ultima.riassunto}',
                   style: const TextStyle(color: coloreTestoSecondario),
+                ),
+              if (daProvare != null)
+                Text(
+                  '↑ Eri pronto a salire: prova '
+                  '${daProvare.map((kg) => '${formattaKg(kg)} kg').join('  +  ')}',
+                  style: const TextStyle(
+                    color: coloreAccentoScuro,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               // j = posizione del blocco.
               for (var j = 0; j < esercizio.blocchi.length; j++) ...[
@@ -839,6 +852,15 @@ class _CardAllenamento extends StatelessWidget {
                   ],
                 ),
               ],
+              const SizedBox(height: 8),
+              CheckboxListTile(
+                value: aumenta,
+                onChanged: (valore) =>
+                    aggiornaFinestra(() => aumenta = valore ?? false),
+                title: const Text('La prossima volta aumento'),
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+              ),
               if (errore != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 16),
@@ -899,7 +921,11 @@ class _CardAllenamento extends StatelessWidget {
                       fatti: const [],
                     );
                 bozzaOggi = base.conEsercizio(
-                  EsercizioFatto(nome: esercizio.nome, blocchi: blocchiFatti),
+                  EsercizioFatto(
+                    nome: esercizio.nome,
+                    blocchi: blocchiFatti,
+                    aumenta: aumenta,
+                  ),
                 );
                 salvaBozza(bozzaOggi!);
 
@@ -1052,7 +1078,14 @@ class _CardAllenamento extends StatelessWidget {
             children: [
               Expanded(
                 child: fatto == null
-                    ? DettaglioEsercizio(esercizio: esercizio)
+                    ? DettaglioEsercizio(
+                        esercizio: esercizio,
+                        inAumento: kgDaProvare(
+                              ultimaVolta(elencoDiario, esercizio.nome),
+                              esercizio,
+                            ) !=
+                            null,
+                      )
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

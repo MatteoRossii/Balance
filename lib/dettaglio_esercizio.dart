@@ -17,9 +17,15 @@ import 'scheda.dart'; // Esercizio
 import 'tema.dart';
 
 class DettaglioEsercizio extends StatelessWidget {
-  const DettaglioEsercizio({super.key, required this.esercizio});
+  const DettaglioEsercizio({
+    super.key,
+    required this.esercizio,
+    this.inAumento = false,
+  });
 
   final Esercizio esercizio;
+  // true → freccia verde accanto ai kg: eri pronto a salire (solo in Oggi).
+  final bool inAumento;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +51,16 @@ class DettaglioEsercizio extends StatelessWidget {
                   ),
                 ),
               ),
+              if (inAumento)
+                const Padding(
+                  padding: EdgeInsets.only(right: 4),
+                  child: Icon(
+                    Icons.arrow_upward,
+                    size: 18,
+                    color: coloreAccento,
+                    semanticLabel: 'Pronto ad aumentare',
+                  ),
+                ),
               Text(
                 '${formattaKg(blocco.carico)} kg',
                 style: testi.titleMedium?.copyWith(fontWeight: FontWeight.w600),
