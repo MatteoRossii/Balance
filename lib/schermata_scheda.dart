@@ -9,6 +9,7 @@
 import 'package:flutter/material.dart';
 
 import 'archivio.dart';
+import 'catalogo.dart';
 import 'dettaglio_esercizio.dart';
 import 'diario.dart'; // formattaKg
 import 'scheda.dart';
@@ -76,6 +77,15 @@ class _SchermataSchedaState extends State<SchermataScheda> {
     var note = '';
     // Un elemento per ogni blocco di serie (2 × 8 a 40 kg, 1 × 12 a 30 kg...).
     final blocchi = <_BloccoInModifica>[];
+    // Muscoli e tipo scelti a mano: servono solo per gli esercizi che non
+    // sono nel catalogo.
+    final muscoli = <String>{...?esistente?.muscoli};
+    var multiarticolare = esistente?.multiarticolare ?? false;
+    // true = niente suggerimenti (hai toccato "Crea", o stai modificando e
+    // non hai ancora cambiato il nome): muscoli scelti a mano.
+    var aMano = esistente != null;
+    // Il controller serve per scrivere nel campo quando tocchi un suggerimento.
+    final controllerNome = TextEditingController(text: esistente?.nome);
 
     if (esistente != null) {
       nome = esistente.nome;
@@ -105,6 +115,10 @@ class _SchermataSchedaState extends State<SchermataScheda> {
         // aggiungi o togli un blocco (aggiornaFinestra = il suo setState).
         return StatefulBuilder(
           builder: (context, aggiornaFinestra) {
+            final voce = voceDelCatalogo(nome);
+            final suggerimenti = voce != null || aMano
+                ? <VoceCatalogo>[]
+                : cercaNelCatalogo(nome);
             return AlertDialog(
               // Niente `alignment`: la finestra resta centrata nello schermo.
               // Con più blocchi la finestra è alta: così può scorrere.
@@ -123,10 +137,16 @@ class _SchermataSchedaState extends State<SchermataScheda> {
                   children: [
                     // TextFormField = TextField che sa farsi controllare dal Form.
                     TextFormField(
-                      initialValue: nome,
+                      controller: controllerNome,
                       autofocus: true,
                       decoration: const InputDecoration(labelText: 'Nome'),
-                      onChanged: (testo) => nome = testo,
+                      onChanged: (testo) {
+                        // Se cambi il nome, tornano i suggerimenti.
+                        aggiornaFinestra(() {
+                          nome = testo;
+                          aMano = false;
+                        });
+                      },
                       // Il controllo: restituisce il messaggio d'errore,
                       // oppure null se va tutto bene.
                       validator: (testo) {
@@ -136,6 +156,65 @@ class _SchermataSchedaState extends State<SchermataScheda> {
                         return null;
                       },
                     ),
+                    // Suggerimenti dal catalogo mentre scrivi.
+                    for (final proposta in suggerimenti)
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(proposta.nome),
+                        onTap: () {
+                          aggiornaFinestra(() {
+                            nome = proposta.nome;
+                            controllerNome.text = proposta.nome;
+                          });
+                        },
+                      ),
+                    if (suggerimenti.isNotEmpty)
+                      TextButton(
+                        onPressed: () => aggiornaFinestra(() => aMano = true),
+                        child: Text('Crea "${nome.trim()}"'),
+                      ),
+                    // Dal catalogo: basta una riga grigia di conferma.
+                    if (voce != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          '${voce.muscoli.join(', ')}'
+                          '${voce.multiarticolare ? ' · multiarticolare' : ''}',
+                          style: const TextStyle(color: coloreTestoSecondario),
+                        ),
+                      )
+                    // Esercizio tuo: muscoli e tipo li scegli tu.
+                    else if (suggerimenti.isEmpty &&
+                        nome.trim().isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      const Text('Muscoli (facoltativi)'),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          for (final muscolo in elencoMuscoli)
+                            FilterChip(
+                              label: Text(muscolo),
+                              selected: muscoli.contains(muscolo),
+                              onSelected: (scelto) {
+                                aggiornaFinestra(() {
+                                  scelto
+                                      ? muscoli.add(muscolo)
+                                      : muscoli.remove(muscolo);
+                                });
+                              },
+                            ),
+                        ],
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Multiarticolare'),
+                        value: multiarticolare,
+                        onChanged: (valore) {
+                          aggiornaFinestra(() => multiarticolare = valore);
+                        },
+                      ),
+                    ],
                     // Un gruppo di campi per ogni blocco.
                     for (var i = 0; i < blocchi.length; i++) ...[
                       const SizedBox(height: 16),
@@ -298,6 +377,8 @@ class _SchermataSchedaState extends State<SchermataScheda> {
                           ),
                       ],
                       note: note.trim(),
+                      muscoli: voce?.muscoli ?? muscoli.toList(),
+                      multiarticolare: voce?.multiarticolare ?? multiarticolare,
                     );
 
                     _aggiornaESalva(() {

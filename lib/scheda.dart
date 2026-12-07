@@ -1,3 +1,17 @@
+// I muscoli dell'app: usati nel check-in e negli esercizi.
+const elencoMuscoli = [
+  'Petto',
+  'Schiena',
+  'Spalle',
+  'Bicipiti',
+  'Tricipiti',
+  'Addome',
+  'Quadricipiti',
+  'Femorali',
+  'Glutei',
+  'Polpacci',
+];
+
 // Un blocco di serie uguali: es. "2 serie da 8 ripetizioni con 40 kg".
 // Un esercizio normale (4 × 8 con 60 kg) ha un blocco solo; un esercizio
 // con serie diverse (back-off, dropset, piramide) ne ha di più.
@@ -39,7 +53,16 @@ class Esercizio {
   final List<BloccoSerie> blocchi;
   final String note; // es. "superset con curl"; '' = nessuna nota
 
-  const Esercizio({required this.nome, required this.blocchi, this.note = ''});
+  final List<String> muscoli; // muscoli principali (da elencoMuscoli)
+  final bool multiarticolare; // muove più articolazioni (squat, panca...)
+
+  const Esercizio({
+    required this.nome,
+    required this.blocchi,
+    this.note = '',
+    this.muscoli = const [],
+    this.multiarticolare = false,
+  });
 
   // Volume = kg totali sollevati: somma dei volumi dei blocchi.
   // Servirà nella sezione Progressi per il carico settimanale.
@@ -59,6 +82,8 @@ class Esercizio {
       'nome': nome,
       'blocchi': [for (final blocco in blocchi) blocco.toJson()],
       'note': note,
+      'muscoli': muscoli,
+      'multiarticolare': multiarticolare,
     };
   }
 
@@ -83,6 +108,8 @@ class Esercizio {
       blocchi: blocchi,
       // Nei dati vecchi la nota non c'è: ?? '' = "se manca, vuota".
       note: (json['note'] as String?) ?? '',
+      muscoli: (json['muscoli'] as List?)?.cast<String>() ?? const [],
+      multiarticolare: json['multiarticolare'] as bool? ?? false,
     );
   }
 }

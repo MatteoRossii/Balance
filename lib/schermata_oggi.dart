@@ -56,19 +56,6 @@ const _nomiSensazioni = [
   'Buono',
   'Ottimo',
 ];
-// I muscoli che si possono segnare come doloranti (CLAUDE.md, "Grafica").
-const _muscoli = [
-  'Petto',
-  'Schiena',
-  'Spalle',
-  'Bicipiti',
-  'Tricipiti',
-  'Addome',
-  'Quadricipiti',
-  'Femorali',
-  'Glutei',
-  'Polpacci',
-];
 
 // Tutti i check-in salvati (uno per giorno). All'avvio main() la riempie
 // con quelli dell'archivio. Non si mostra mai come elenco: serve alle regole.
@@ -650,7 +637,7 @@ class _SchermataOggiState extends State<SchermataOggi> {
                         spacing: 8, // spazio orizzontale tra le pastiglie
                         runSpacing: 8, // spazio tra una riga e l'altra
                         children: [
-                          for (final muscolo in _muscoli)
+                          for (final muscolo in elencoMuscoli)
                             FilterChip(
                               label: Text(muscolo),
                               // Accesa se il muscolo è nel Set.
@@ -984,6 +971,8 @@ class _CardAllenamento extends StatelessWidget {
       giorno.esercizi[i] = Esercizio(
         nome: vecchio.nome,
         note: vecchio.note,
+        muscoli: vecchio.muscoli,
+        multiarticolare: vecchio.multiarticolare,
         blocchi: [
           for (var j = 0; j < vecchio.blocchi.length; j++)
             BloccoSerie(
