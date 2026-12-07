@@ -823,9 +823,6 @@ class _CardAllenamento extends StatelessWidget {
                     Expanded(
                       child: TextField(
                         controller: controllerKg[j],
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
                         decoration: const InputDecoration(labelText: 'Kg'),
                       ),
                     ),

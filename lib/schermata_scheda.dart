@@ -176,8 +176,6 @@ class _SchermataSchedaState extends State<SchermataScheda> {
                           Expanded(
                             child: TextFormField(
                               initialValue: blocchi[i].serie,
-                              // Su iPhone apre il tastierino numerico.
-                              keyboardType: TextInputType.number,
                               decoration: const InputDecoration(
                                 labelText: 'Serie',
                               ),
@@ -197,7 +195,6 @@ class _SchermataSchedaState extends State<SchermataScheda> {
                           Expanded(
                             child: TextFormField(
                               initialValue: blocchi[i].ripetizioni,
-                              keyboardType: TextInputType.number,
                               decoration: const InputDecoration(
                                 labelText: 'Rip.',
                               ),
@@ -217,11 +214,6 @@ class _SchermataSchedaState extends State<SchermataScheda> {
                           Expanded(
                             child: TextFormField(
                               initialValue: blocchi[i].carico,
-                              // Tastierino numerico con la virgola (per 62,5 kg).
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                decimal: true,
-                              ),
                               decoration: const InputDecoration(
                                 labelText: 'Kg',
                               ),
@@ -499,7 +491,6 @@ class _SchermataSchedaState extends State<SchermataScheda> {
                     TextFormField(
                       initialValue: durataTesto,
                       autofocus: true,
-                      keyboardType: TextInputType.number,
                       decoration: const InputDecoration(
                         labelText: 'Durata (settimane)',
                       ),
