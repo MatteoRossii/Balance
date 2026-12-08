@@ -97,10 +97,14 @@ class AllenamentoFatto {
   // così se la scheda cambia, lo storico resta com'era.
   final List<EsercizioFatto> esercizi;
 
+  // true = fatto durante la settimana di scarico.
+  final bool diScarico;
+
   const AllenamentoFatto({
     required this.data,
     required this.nomeGiorno,
     required this.esercizi,
+    this.diScarico = false,
   });
 
   // --- SALVATAGGIO (JSON) ---
@@ -108,6 +112,7 @@ class AllenamentoFatto {
     return {
       'data': data.toIso8601String(),
       'nomeGiorno': nomeGiorno,
+      'diScarico': diScarico,
       // Ogni esercizio sa già trasformarsi in mappa: lo chiediamo a lui.
       'esercizi': [for (final esercizio in esercizi) esercizio.toJson()],
     };
@@ -117,6 +122,7 @@ class AllenamentoFatto {
     return AllenamentoFatto(
       data: DateTime.parse(json['data'] as String),
       nomeGiorno: json['nomeGiorno'] as String,
+      diScarico: json['diScarico'] as bool? ?? false,
       // Il viaggio inverso: da ogni mappa salvata ricostruiamo un Esercizio.
       esercizi: [
         for (final mappa in json['esercizi'] as List)
@@ -213,9 +219,13 @@ AllenamentoFatto? allenamentoDiOggi(
 }
 
 // L'ultima volta che hai fatto quell'esercizio (cercando dal più recente),
-// oppure null se non l'hai mai fatto.
+// oppure null se non l'hai mai fatto. Gli allenamenti di scarico si saltano:
+// dopo lo scarico si riparte dai kg veri.
 EsercizioFatto? ultimaVolta(List<AllenamentoFatto> diario, String nome) {
   for (final allenamento in diario.reversed) {
+    if (allenamento.diScarico) {
+      continue;
+    }
     for (final esercizio in allenamento.esercizi) {
       if (esercizio.nome == nome) {
         return esercizio;

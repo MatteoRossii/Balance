@@ -17,7 +17,7 @@ Balance è l'app personale di Matteo (studente di Ingegneria Informatica, si all
 1. **Oggi**: check-in "Come stai oggi?" → suggerimento su come impostare l'allenamento del giorno (dalla scheda) con motivazione; spunta dell'allenamento fatto con i dati essenziali; se manca circa una settimana a un esame, promemoria a concentrarsi sullo studio.
 2. **Scheda**: scheda palestra inserita in modo strutturato (giorni → esercizi → serie, ripetizioni, carico), con durata della programmazione (settimane) e data di inizio, + eventuale foto/PDF allegato solo come riferimento.
 3. **Calendario**: interno all'app, l'utente inserisce a mano le date degli esami (nessun collegamento a calendari esterni).
-4. **Progressi e scarico**: andamento carichi e corse; settimana di scarico calcolata automaticamente dalla scheda in due casi: (a) fine della programmazione, (b) indolenzimento segnalato nel check-in per troppi giorni di fila.
+4. **Progressi e scarico**: andamento carichi e corse; settimana di scarico calcolata dalla scheda in tre casi: (a) fine della programmazione, (b) scelta dell'utente, (c) indolenzimento dello stesso muscolo per 4 volte. L'app propone, l'utente decide.
 
 Logica a regole "se... allora..." leggibili e facili da modificare, **separate dalla UI**.
 **Importante:** gli esami NON devono mai ridurre volume o intensità dell'allenamento; generano solo un promemoria sullo studio.

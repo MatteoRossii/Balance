@@ -151,7 +151,7 @@ class _SchermataSchedaState extends State<SchermataScheda> {
                       // oppure null se va tutto bene.
                       validator: (testo) {
                         if (testo == null || testo.trim().isEmpty) {
-                          return 'Scrivi il nome';
+                          return 'Inserisci il nome';
                         }
                         return null;
                       },
@@ -233,7 +233,7 @@ class _SchermataSchedaState extends State<SchermataScheda> {
                             ),
                             IconButton(
                               visualDensity: VisualDensity.compact,
-                              tooltip: 'Togli blocco',
+                              tooltip: 'Rimuovi blocco',
                               icon: const Icon(
                                 Icons.delete_outline,
                                 size: 20,
@@ -333,7 +333,7 @@ class _SchermataSchedaState extends State<SchermataScheda> {
                       textCapitalization: TextCapitalization.sentences,
                       decoration: const InputDecoration(
                         labelText: 'Note (facoltative)',
-                        hintText: 'es. superset con curl',
+                        hintText: 'Es. superset con curl',
                       ),
                       onChanged: (testo) => note = testo,
                     ),
@@ -470,7 +470,7 @@ class _SchermataSchedaState extends State<SchermataScheda> {
                   onChanged: (testo) => nome = testo,
                   validator: (testo) {
                     if (testo == null || testo.trim().isEmpty) {
-                      return 'Scrivi il nome';
+                      return 'Inserisci il nome';
                     }
                     return null;
                   },
@@ -483,7 +483,7 @@ class _SchermataSchedaState extends State<SchermataScheda> {
                   onChanged: (testo) => tipo = testo,
                   validator: (testo) {
                     if (testo == null || testo.trim().isEmpty) {
-                      return 'Scrivi il tipo';
+                      return 'Inserisci il tipo';
                     }
                     return null;
                   },
@@ -634,10 +634,17 @@ class _SchermataSchedaState extends State<SchermataScheda> {
                     _aggiornaESalva(() {
                       // Scheda nuova al posto della vecchia: STESSI giorni,
                       // nuova data e nuova durata.
+                      // Se cambi data o durata lo scarico si azzera.
+                      final uguale = dataInizio == schedaAttuale.dataInizio &&
+                          durata == schedaAttuale.durataSettimane;
                       schedaAttuale = Scheda(
                         giorni: schedaAttuale.giorni,
                         dataInizio: dataInizio,
                         durataSettimane: durata,
+                        inizioScarico:
+                            uguale ? schedaAttuale.inizioScarico : null,
+                        scaricoRifiutato:
+                            uguale && schedaAttuale.scaricoRifiutato,
                       );
                     });
                     Navigator.pop(context);
@@ -660,7 +667,8 @@ class _SchermataSchedaState extends State<SchermataScheda> {
         return AlertDialog(
           title: Text('Eliminare ${giorno.nome}?'),
           // Avviso: insieme al giorno spariscono anche i suoi esercizi.
-          content: const Text('Verranno eliminati anche i suoi esercizi.'),
+          content: const Text(
+              'Verranno eliminati anche gli esercizi di questo giorno.'),
           actions: [
             TextButton(
               onPressed: () =>
@@ -827,7 +835,7 @@ class _CardAvanzamento extends StatelessWidget {
     // Qui usiamo la regola scritta in scheda.dart: la UI non fa calcoli,
     // chiede soltanto "è finita?" e sceglie il testo.
     final titolo = scheda.programmazioneFinita
-        ? 'Programmazione finita'
+        ? 'Programmazione completata'
         : 'Settimana ${scheda.settimanaCorrente} di ${scheda.durataSettimane}';
 
     // Card: angoli, bordo e colore arrivano già dal tema (tema.dart).

@@ -68,8 +68,8 @@ DatiBackup leggiBackup(String testo) {
     decodificato = jsonDecode(testo.trim());
   } catch (errore) {
     throw const FormatException(
-      'Il testo non è un backup valido. Controlla di averlo copiato '
-      'tutto, dall\'inizio alla fine.',
+      'Il testo non è un backup valido. Verifica di averlo copiato '
+      'per intero.',
     );
   }
   if (decodificato is! Map<String, dynamic> ||
@@ -107,7 +107,7 @@ DatiBackup leggiBackup(String testo) {
     );
   } catch (errore) {
     throw const FormatException(
-      'Il backup è danneggiato o incompleto: non è stato cambiato niente.',
+      'Il backup è danneggiato o incompleto. Nessun dato è stato modificato.',
     );
   }
 }

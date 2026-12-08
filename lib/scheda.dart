@@ -158,11 +158,29 @@ class Scheda {
   final DateTime dataInizio; // primo giorno della programmazione
   final int durataSettimane; // es. 8 → "Settimana X di 8"
 
+  // Scarico: quando è iniziata l'ultima settimana di scarico (null = mai)
+  // e se hai rifiutato quella di fine programmazione.
+  final DateTime? inizioScarico;
+  final bool scaricoRifiutato;
+
   const Scheda({
     required this.giorni,
     required this.dataInizio,
     required this.durataSettimane,
+    this.inizioScarico,
+    this.scaricoRifiutato = false,
   });
+
+  // Una copia della scheda con lo scarico cambiato (il resto è uguale).
+  Scheda conScarico({DateTime? inizio, bool rifiutato = false}) {
+    return Scheda(
+      giorni: giorni,
+      dataInizio: dataInizio,
+      durataSettimane: durataSettimane,
+      inizioScarico: inizio,
+      scaricoRifiutato: rifiutato,
+    );
+  }
 
   // Settimana in cui siamo, contando da 1 (non da 0).
   // È un getter: si legge come un campo (scheda.settimanaCorrente),
@@ -193,6 +211,8 @@ class Scheda {
       // "2026-11-03T00:00:00.000", che poi DateTime.parse sa rileggere.
       'dataInizio': dataInizio.toIso8601String(),
       'durataSettimane': durataSettimane,
+      'inizioScarico': inizioScarico?.toIso8601String(),
+      'scaricoRifiutato': scaricoRifiutato,
       'giorni': [for (final giorno in giorni) giorno.toJson()],
     };
   }
@@ -201,6 +221,9 @@ class Scheda {
     return Scheda(
       dataInizio: DateTime.parse(json['dataInizio'] as String),
       durataSettimane: json['durataSettimane'] as int,
+      // Nei dati vecchi queste voci non ci sono.
+      inizioScarico: DateTime.tryParse(json['inizioScarico'] as String? ?? ''),
+      scaricoRifiutato: json['scaricoRifiutato'] as bool? ?? false,
       giorni: [
         for (final mappa in json['giorni'] as List)
           GiornoAllenamento.fromJson(mappa as Map<String, dynamic>),

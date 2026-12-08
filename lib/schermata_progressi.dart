@@ -40,8 +40,8 @@ class SchermataProgressi extends StatelessWidget {
       messaggi.showSnackBar(
         SnackBar(
           content: Text(
-            'Backup copiato ($kb KB). Incollalo in un posto sicuro, '
-            'per esempio nell\'app Note.',
+            'Backup copiato ($kb KB). Conservalo in un luogo sicuro, '
+            'ad esempio nell\'app Note.',
           ),
         ),
       );
@@ -59,7 +59,7 @@ class SchermataProgressi extends StatelessWidget {
     showDialog(
       context: context,
       builder: (contextFinestra) => AlertDialog(
-        title: const Text('Copia il testo a mano'),
+        title: const Text('Copia manuale del backup'),
         scrollable: true,
         content: SelectableText(testo),
         actions: [
@@ -90,8 +90,8 @@ class SchermataProgressi extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Incolla qui il testo del backup. I dati che hai adesso '
-                'verranno sostituiti.',
+                'Incolla il testo del backup. I dati attuali verranno '
+                'sostituiti.',
                 style: TextStyle(color: coloreTestoSecondario),
               ),
               const SizedBox(height: 12),
@@ -146,7 +146,8 @@ class SchermataProgressi extends StatelessWidget {
                 _chiediConferma(contextFinestra, dati, () {
                   Navigator.pop(contextFinestra); // chiude la finestra
                   messaggi.showSnackBar(
-                    const SnackBar(content: Text('Dati ripristinati')),
+                    const SnackBar(
+                        content: Text('Dati ripristinati correttamente')),
                   );
                 });
               },
@@ -173,7 +174,7 @@ class SchermataProgressi extends StatelessWidget {
           'Il backup contiene ${dati.scheda.giorni.length} giorni di scheda, '
           '${dati.diario.length} allenamenti nel diario e '
           '${dati.checkIn.length} check-in.\n\n'
-          'I dati che hai ora nell\'app verranno sostituiti.',
+          'I dati attualmente presenti nell\'app verranno sostituiti.',
         ),
         actions: [
           TextButton(
@@ -235,7 +236,7 @@ class SchermataProgressi extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          'Grafici e andamento dei carichi: in arrivo.',
+          'Grafici e andamento dei carichi saranno disponibili a breve.',
           style: testi.bodyMedium?.copyWith(color: coloreTestoSecondario),
         ),
         const SizedBox(height: 16),
@@ -256,10 +257,10 @@ class SchermataProgressi extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'I tuoi dati (scheda, diario, check-in) stanno solo su '
-                  'questo telefono. Se reinstalli l\'app, o iOS li cancella, '
-                  'si perdono. Copia il backup e conservalo, per esempio '
-                  'nell\'app Note.',
+                  'Scheda, diario e check-in sono salvati solo su questo '
+                  'dispositivo e vanno persi se l\'app viene reinstallata '
+                  'o se iOS ne cancella i dati. Copia periodicamente il '
+                  'backup e conservalo, ad esempio nell\'app Note.',
                   style: testi.bodyMedium?.copyWith(
                     color: coloreTestoSecondario,
                   ),

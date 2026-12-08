@@ -58,7 +58,7 @@ class DettaglioEsercizio extends StatelessWidget {
                     Icons.arrow_upward,
                     size: 18,
                     color: coloreAccento,
-                    semanticLabel: 'Pronto ad aumentare',
+                    semanticLabel: 'Aumento di carico suggerito',
                   ),
                 ),
               Text(

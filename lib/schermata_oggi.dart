@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'tema.dart';
 import 'check_in.dart';
 import 'archivio.dart';
+import 'card_scarico.dart';
 import 'scheda.dart'; // GiornoAllenamento
 import 'schermata_scheda.dart'; // schedaAttuale
 import 'da_fare.dart';
@@ -278,7 +279,7 @@ class _SchermataOggiState extends State<SchermataOggi> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Nuova cosa da fare'),
+          title: const Text('Nuova attività'),
           content: Form(
             key: chiaveModulo,
             child: TextFormField(
@@ -286,12 +287,12 @@ class _SchermataOggiState extends State<SchermataOggi> {
               // Prima lettera maiuscola automatica sulla tastiera del telefono.
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
-                labelText: 'Cosa devi fare?',
+                labelText: 'Descrizione',
               ),
               onChanged: (scritto) => testo = scritto,
               validator: (scritto) {
                 if (scritto == null || scritto.trim().isEmpty) {
-                  return 'Scrivi qualcosa';
+                  return 'Inserisci una descrizione';
                 }
                 return null;
               },
@@ -387,7 +388,7 @@ class _SchermataOggiState extends State<SchermataOggi> {
             const SizedBox(height: 8),
             if (elencoDaFare.isEmpty)
               Text(
-                'Niente da fare: tocca + per aggiungere',
+                'Nessuna attività. Tocca + per aggiungerne una.',
                 style: testi.bodyMedium?.copyWith(color: coloreTestoSecondario),
               ),
             for (final attivita in elencoDaFare)
@@ -438,6 +439,8 @@ class _SchermataOggiState extends State<SchermataOggi> {
     final testi = Theme.of(context).textTheme;
     // L'allenamento segnato oggi (null se non ancora fatto).
     final allenamentoOggi = allenamentoDiOggi(elencoDiario, DateTime.now());
+    final scarico = statoScarico(schedaAttuale, DateTime.now());
+    final inScarico = scarico == StatoScarico.attivo;
     // Il giorno della scheda che tocca oggi.
     final giornoOggi = giornoDiOggi(schedaAttuale, elencoDiario);
 
@@ -479,7 +482,7 @@ class _SchermataOggiState extends State<SchermataOggi> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Check-in di oggi fatto',
+                          'Check-in di oggi completato',
                           style: testi.titleMedium?.copyWith(
                             fontSize: 17,
                             fontWeight: FontWeight.w600,
@@ -662,7 +665,7 @@ class _SchermataOggiState extends State<SchermataOggi> {
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
-                        'Scegli almeno un muscolo',
+                        'Seleziona almeno un muscolo',
                         style: testi.bodyMedium?.copyWith(
                           color: coloreTestoSecondario,
                         ),
@@ -690,16 +693,28 @@ class _SchermataOggiState extends State<SchermataOggi> {
         const SizedBox(height: 16),
         // Oggi già fatto → card "✓ fatto"; altrimenti il giorno che tocca
         // (quello dopo l'ultimo nel diario), con la bozza di oggi se c'è.
+        // Scarico: proposta, settimana in corso o ripartenza.
+        if (scarico != StatoScarico.nessuno) ...[
+          CardScarico(stato: scarico, onCambiato: () => setState(() {})),
+          const SizedBox(height: 16),
+        ],
         if (allenamentoOggi != null)
           _CardAllenamentoFatto(allenamento: allenamentoOggi)
         else
           _CardAllenamento(
-            giorno: giornoOggi,
+            // Durante lo scarico: la copia alleggerita del giorno.
+            giorno: inScarico ? giornoDiScarico(giornoOggi) : giornoOggi,
+            inScarico: inScarico,
             bozza: bozzaDiOggi(bozzaOggi, giornoOggi, DateTime.now()),
             consiglio: consiglioDiOggi(_checkInOggi),
             // Ogni esercizio segnato e il salvataggio finale ridisegnano Oggi.
             onCambiato: () => setState(() {}),
           ),
+        // Lo scarico si può anche decidere da soli.
+        if (scarico == StatoScarico.nessuno) ...[
+          const SizedBox(height: 8),
+          PulsanteScarico(onCambiato: () => setState(() {})),
+        ],
       ],
     );
   }
@@ -713,8 +728,12 @@ class _CardAllenamento extends StatelessWidget {
     required this.giorno,
     required this.bozza,
     required this.consiglio,
+    required this.inScarico,
     required this.onCambiato,
   });
+
+  // Settimana di scarico: niente aumenti e la scheda non si tocca.
+  final bool inScarico;
 
   final GiornoAllenamento giorno;
   // Gli esercizi già segnati oggi (null = ancora nessuno).
@@ -761,7 +780,7 @@ class _CardAllenamento extends StatelessWidget {
         ),
     ];
     final ultima = ultimaVolta(elencoDiario, esercizio.nome);
-    final daProvare = kgDaProvare(ultima, esercizio);
+    final daProvare = inScarico ? null : kgDaProvare(ultima, esercizio);
     // La casella parte spenta (accesa solo se stai correggendo un
     // esercizio in cui l'avevi già spuntata).
     var aumenta = usaPrecedente && precedente.aumenta;
@@ -798,7 +817,7 @@ class _CardAllenamento extends StatelessWidget {
                 ),
               if (daProvare != null)
                 Text(
-                  '↑ Eri pronto a salire: prova '
+                  '↑ Aumento di carico suggerito: '
                   '${daProvare.map((kg) => '${formattaKg(kg)} kg').join('  +  ')}',
                   style: const TextStyle(
                     color: coloreAccentoScuro,
@@ -840,14 +859,15 @@ class _CardAllenamento extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 8),
-              CheckboxListTile(
-                value: aumenta,
-                onChanged: (valore) =>
-                    aggiornaFinestra(() => aumenta = valore ?? false),
-                title: const Text('La prossima volta aumento'),
-                controlAffinity: ListTileControlAffinity.leading,
-                contentPadding: EdgeInsets.zero,
-              ),
+              if (!inScarico)
+                CheckboxListTile(
+                  value: aumenta,
+                  onChanged: (valore) =>
+                      aggiornaFinestra(() => aumenta = valore ?? false),
+                  title: const Text('Aumenta il carico la prossima volta'),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: EdgeInsets.zero,
+                ),
               if (errore != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 16),
@@ -883,9 +903,8 @@ class _CardAllenamento extends StatelessWidget {
                     ).join('-');
                     aggiornaFinestra(() {
                       errore =
-                          'Controlla i dati. I kg devono essere un numero e '
-                          'le ripetizioni ${blocco.serie} numeri separati da '
-                          '"-" (es. $esempio).';
+                          'Dati non validi. Inserisci i kg come numero e ${blocco.serie} '
+                          'valori di ripetizioni separati da "-" (es. $esempio).';
                     });
                     return; // ci fermiamo: niente viene segnato
                   }
@@ -948,6 +967,7 @@ class _CardAllenamento extends StatelessWidget {
         data: DateTime(adesso.year, adesso.month, adesso.day),
         nomeGiorno: giorno.nome,
         esercizi: fatti,
+        diScarico: inScarico,
       ),
     );
     salvaDiario(elencoDiario);
@@ -955,7 +975,7 @@ class _CardAllenamento extends StatelessWidget {
     // 2) Kg della scheda: ogni blocco si aggiorna SOLO se i kg sono saliti.
     // Serie e ripetizioni del piano non cambiano. Gli esercizi non segnati
     // restano come sono.
-    for (var i = 0; i < giorno.esercizi.length; i++) {
+    for (var i = 0; !inScarico && i < giorno.esercizi.length; i++) {
       final vecchio = giorno.esercizi[i];
       EsercizioFatto? fatto;
       for (final candidato in fatti) {
@@ -1011,10 +1031,10 @@ class _CardAllenamento extends StatelessWidget {
     showDialog(
       context: context,
       builder: (contextFinestra) => AlertDialog(
-        title: const Text('Mancano degli esercizi'),
+        title: const Text('Esercizi non registrati'),
         content: Text(
-          'Non hai segnato: ${mancanti.join(', ')}.\n'
-          'Salvare comunque? Quelli mancanti non finiranno nel diario.',
+          'Non risultano registrati: ${mancanti.join(', ')}.\n'
+          'Salvando, questi esercizi non saranno inclusi nel diario.',
         ),
         actions: [
           TextButton(
@@ -1069,11 +1089,12 @@ class _CardAllenamento extends StatelessWidget {
                 child: fatto == null
                     ? DettaglioEsercizio(
                         esercizio: esercizio,
-                        inAumento: kgDaProvare(
-                              ultimaVolta(elencoDiario, esercizio.nome),
-                              esercizio,
-                            ) !=
-                            null,
+                        inAumento: !inScarico &&
+                            kgDaProvare(
+                                  ultimaVolta(elencoDiario, esercizio.nome),
+                                  esercizio,
+                                ) !=
+                                null,
                       )
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1135,7 +1156,7 @@ class _CardAllenamento extends StatelessWidget {
                 ),
                 if (numeroFatti > 0)
                   Text(
-                    '$numeroFatti di ${giorno.esercizi.length} fatti',
+                    '$numeroFatti di ${giorno.esercizi.length} completati',
                     style: testi.bodyMedium?.copyWith(
                       color: coloreAccento,
                       fontWeight: FontWeight.w600,
@@ -1159,7 +1180,7 @@ class _CardAllenamento extends StatelessWidget {
             ],
             if (giorno.esercizi.isEmpty)
               Text(
-                'Nessun esercizio: aggiungili nella sezione Scheda.',
+                'Nessun esercizio. Aggiungili nella sezione Scheda.',
                 style: testi.bodyMedium?.copyWith(color: coloreTestoSecondario),
               ),
             for (final esercizio in giorno.esercizi) ...[
@@ -1182,7 +1203,7 @@ class _CardAllenamento extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
-                    'Tocca un esercizio quando l\'hai finito.',
+                    'Tocca un esercizio per registrarlo al termine.',
                     style: testi.bodyMedium?.copyWith(
                       color: coloreTestoSecondario,
                     ),
@@ -1218,7 +1239,7 @@ class _CardAllenamentoFatto extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Allenamento di oggi fatto',
+                    'Allenamento di oggi completato',
                     style: testi.titleMedium?.copyWith(
                       fontSize: 17,
                       fontWeight: FontWeight.w600,

@@ -1,0 +1,92 @@
+import 'package:balance/regole.dart';
+import 'package:balance/scheda.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+// Crea un esercizio con un blocco, fa lo scarico, restituisce il blocco.
+BloccoSerie scarico(int serie, int rip, double kg, bool multi) {
+  final esercizio = Esercizio(
+    nome: 'Prova',
+    multiarticolare: multi,
+    blocchi: [BloccoSerie(serie: serie, ripetizioni: rip, carico: kg)],
+  );
+  return esercizioDiScarico(esercizio).blocchi.first;
+}
+
+void main() {
+  test('multiarticolare: metà serie e -10% kg', () {
+    final blocco = scarico(4, 6, 100, true);
+    expect(blocco.serie, 2);
+    expect(blocco.ripetizioni, 6);
+    expect(blocco.carico, 90);
+  });
+
+  test('complementare: kg invariati, serie per difetto', () {
+    final blocco = scarico(3, 10, 35, false);
+    expect(blocco.serie, 1);
+    expect(blocco.carico, 35);
+  });
+
+  test('una serie resta una', () {
+    expect(scarico(1, 10, 20, false).serie, 1);
+  });
+
+  test('kg arrotondati in giù a 2,5', () {
+    expect(scarico(4, 6, 87, true).carico, 77.5);
+  });
+
+  test('corpo libero: meno ripetizioni', () {
+    final blocco = scarico(4, 12, 0, true);
+    expect(blocco.serie, 2);
+    expect(blocco.ripetizioni, 9);
+    expect(blocco.carico, 0);
+  });
+
+  // Scheda di 6 settimane iniziata il 1° settembre: finisce il 13 ottobre.
+  StatoScarico stato(DateTime oggi, {DateTime? inizio, bool no = false}) {
+    final scheda = Scheda(
+      giorni: [],
+      dataInizio: DateTime(2026, 9, 1),
+      durataSettimane: 6,
+      inizioScarico: inizio,
+      scaricoRifiutato: no,
+    );
+    return statoScarico(scheda, oggi);
+  }
+
+  test('proposta solo a programmazione finita', () {
+    expect(stato(DateTime(2026, 10, 12)), StatoScarico.nessuno);
+    expect(stato(DateTime(2026, 10, 13)), StatoScarico.daProporre);
+    expect(stato(DateTime(2026, 10, 13), no: true), StatoScarico.nessuno);
+  });
+
+  test('scarico accettato: dura 7 giorni, poi concluso', () {
+    final inizio = DateTime(2026, 10, 13);
+    expect(stato(DateTime(2026, 10, 19), inizio: inizio), StatoScarico.attivo);
+    expect(
+      stato(DateTime(2026, 10, 20), inizio: inizio),
+      StatoScarico.concluso,
+    );
+  });
+
+  test('scarico scelto a metà scheda', () {
+    final inizio = DateTime(2026, 9, 10);
+    expect(stato(DateTime(2026, 9, 12), inizio: inizio), StatoScarico.attivo);
+    expect(stato(DateTime(2026, 9, 20), inizio: inizio), StatoScarico.nessuno);
+    expect(
+      stato(DateTime(2026, 10, 13), inizio: inizio),
+      StatoScarico.daProporre,
+    );
+  });
+
+  test('lo scarico si salva e si rilegge', () {
+    final scheda = Scheda(
+      giorni: [],
+      dataInizio: DateTime(2026, 9, 1),
+      durataSettimane: 6,
+    ).conScarico(inizio: DateTime(2026, 10, 13));
+    expect(
+      Scheda.fromJson(scheda.toJson()).inizioScarico,
+      DateTime(2026, 10, 13),
+    );
+  });
+}
