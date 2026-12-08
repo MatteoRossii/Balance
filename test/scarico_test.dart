@@ -1,3 +1,5 @@
+import 'package:balance/check_in.dart';
+import 'package:balance/diario.dart';
 import 'package:balance/regole.dart';
 import 'package:balance/scheda.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,5 +90,65 @@ void main() {
       Scheda.fromJson(scheda.toJson()).inizioScarico,
       DateTime(2026, 10, 13),
     );
+  });
+
+  // Giorno unico che allena i quadricipiti; check-in indolenziti o no.
+  String? proposta(List<bool> indolenziti, {DateTime? azzerato}) {
+    final scheda = Scheda(
+      dataInizio: DateTime(2026, 9, 1),
+      durataSettimane: 12,
+      azzeramenti: {if (azzerato != null) 'Quadricipiti': azzerato},
+      giorni: [
+        const GiornoAllenamento(nome: 'A', tipo: 'Gambe', esercizi: [
+          Esercizio(nome: 'Squat', muscoli: ['Quadricipiti'], blocchi: []),
+        ]),
+      ],
+    );
+    final date = [
+      for (var i = 0; i < indolenziti.length; i++) DateTime(2026, 9, 2 + i * 3),
+    ];
+    return muscoloDaScaricare(
+      scheda,
+      [
+        for (var i = 0; i < date.length; i++)
+          CheckIn(
+            data: date[i],
+            sensazione: 3,
+            muscoliDoloranti: [if (indolenziti[i]) 'Quadricipiti'],
+          ),
+      ],
+      // L'ultimo giorno è "oggi": non è ancora nel diario.
+      [
+        for (final data in date.take(date.length - 1))
+          AllenamentoFatto(data: data, nomeGiorno: 'A', esercizi: const []),
+      ],
+      date.last,
+    );
+  }
+
+  test('quattro volte di fila: proposta; tre no', () {
+    expect(proposta([true, true, true]), null);
+    expect(proposta([true, true, true, true]), 'Quadricipiti');
+  });
+
+  test('una volta recuperato si riparte da zero', () {
+    expect(proposta([true, true, true, false, true]), null);
+  });
+
+  test('dopo un rifiuto si riconta da capo', () {
+    expect(
+      proposta([true, true, true, true], azzerato: DateTime(2026, 9, 11)),
+      null,
+    );
+  });
+
+  test('scarico mirato: 100 kg diventano 75, ripetizioni uguali', () {
+    final blocco = esercizioDiScaricoMirato(
+      const Esercizio(
+        nome: 'Leg extension',
+        blocchi: [BloccoSerie(serie: 4, ripetizioni: 10, carico: 100)],
+      ),
+    ).blocchi.first;
+    expect([blocco.serie, blocco.ripetizioni, blocco.carico], [2, 10, 75]);
   });
 }

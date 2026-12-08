@@ -67,16 +67,25 @@ class CardScarico extends StatelessWidget {
       case StatoScarico.attivo:
         final giorno =
             giorniTra(schedaAttuale.inizioScarico!, DateTime.now()) + 1;
-        titolo = 'Scarico · giorno $giorno di ${config.durataScaricoGiorni}';
-        testo =
-            'Mantieni 3–4 ripetizioni di margine in ogni serie. Evita drop set '
-            'e superserie a cedimento.';
+        final muscolo = schedaAttuale.muscoloScarico;
+        titolo = 'Scarico${muscolo == null ? '' : ' $muscolo'} · '
+            'giorno $giorno di ${config.durataScaricoGiorni}';
+        testo = muscolo == null
+            ? 'Mantieni 3–4 ripetizioni di margine in ogni serie. Evita drop '
+                'set e superserie a cedimento.'
+            : 'Sono ridotti solo gli esercizi che coinvolgono $muscolo. '
+                'Eseguili con uno sforzo molto contenuto.';
         pulsanti = [
           TextButton(
             // Se la programmazione è già finita non va riproposto.
             onPressed: () => _cambiaScheda(
               schedaAttuale.conScarico(
-                rifiutato: schedaAttuale.programmazioneFinita,
+                rifiutato: muscolo == null
+                    ? schedaAttuale.programmazioneFinita
+                    : schedaAttuale.scaricoRifiutato,
+                azzeramenti: muscolo == null
+                    ? null
+                    : {...schedaAttuale.azzeramenti, muscolo: _oggi()},
               ),
               onCambiato,
             ),
@@ -94,6 +103,10 @@ class CardScarico extends StatelessWidget {
                 giorni: schedaAttuale.giorni,
                 dataInizio: _oggi(),
                 durataSettimane: schedaAttuale.durataSettimane,
+                // Si riparte: l'indolenzimento si conta da capo.
+                azzeramenti: {
+                  for (final muscolo in elencoMuscoli) muscolo: _oggi(),
+                },
               ),
               onCambiato,
             ),
@@ -124,6 +137,92 @@ class CardScarico extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: Wrap(alignment: WrapAlignment.end, children: pulsanti),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Proposta di scarico mirato: un muscolo spesso indolenzito.
+class CardIndolenzimento extends StatelessWidget {
+  const CardIndolenzimento({
+    super.key,
+    required this.muscolo,
+    required this.onCambiato,
+  });
+
+  final String muscolo;
+  final VoidCallback onCambiato;
+
+  @override
+  Widget build(BuildContext context) {
+    final testi = Theme.of(context).textTheme;
+    const config = ConfigRegole();
+
+    return Card(
+      color: coloreVerdeChiaro,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Recupero incompleto: $muscolo',
+              style: testi.titleMedium?.copyWith(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Hai segnalato indolenzimento per ${config.sogliaIndolenzimento} '
+              'allenamenti consecutivi. È consigliata una settimana di scarico '
+              'per gli esercizi che coinvolgono questo muscolo.',
+              style: testi.bodyMedium,
+            ),
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                children: [
+                  TextButton(
+                    // Rifiutata: il conteggio di quel muscolo riparte.
+                    onPressed: () => _cambiaScheda(
+                      schedaAttuale.conScarico(
+                        inizio: schedaAttuale.inizioScarico,
+                        rifiutato: schedaAttuale.scaricoRifiutato,
+                        muscolo: schedaAttuale.muscoloScarico,
+                        azzeramenti: {
+                          ...schedaAttuale.azzeramenti,
+                          muscolo: _oggi(),
+                        },
+                      ),
+                      onCambiato,
+                    ),
+                    child: const Text('Rifiuta'),
+                  ),
+                  TextButton(
+                    // Accettata: si conta di nuovo solo dopo i 7 giorni.
+                    onPressed: () => _cambiaScheda(
+                      schedaAttuale.conScarico(
+                        inizio: _oggi(),
+                        muscolo: muscolo,
+                        rifiutato: schedaAttuale.scaricoRifiutato,
+                        azzeramenti: {
+                          ...schedaAttuale.azzeramenti,
+                          muscolo: _oggi().add(
+                            Duration(days: config.durataScaricoGiorni - 1),
+                          ),
+                        },
+                      ),
+                      onCambiato,
+                    ),
+                    child: const Text('Accetta'),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

@@ -645,6 +645,9 @@ class _SchermataSchedaState extends State<SchermataScheda> {
                             uguale ? schedaAttuale.inizioScarico : null,
                         scaricoRifiutato:
                             uguale && schedaAttuale.scaricoRifiutato,
+                        muscoloScarico:
+                            uguale ? schedaAttuale.muscoloScarico : null,
+                        azzeramenti: schedaAttuale.azzeramenti,
                       );
                     });
                     Navigator.pop(context);

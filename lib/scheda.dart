@@ -163,22 +163,36 @@ class Scheda {
   final DateTime? inizioScarico;
   final bool scaricoRifiutato;
 
+  // Se lo scarico è mirato, il muscolo (null = tutta la scheda).
+  final String? muscoloScarico;
+  // Per ogni muscolo: fino a questa data l'indolenzimento non si conta più.
+  final Map<String, DateTime> azzeramenti;
+
   const Scheda({
     required this.giorni,
     required this.dataInizio,
     required this.durataSettimane,
     this.inizioScarico,
     this.scaricoRifiutato = false,
+    this.muscoloScarico,
+    this.azzeramenti = const {},
   });
 
   // Una copia della scheda con lo scarico cambiato (il resto è uguale).
-  Scheda conScarico({DateTime? inizio, bool rifiutato = false}) {
+  Scheda conScarico({
+    DateTime? inizio,
+    bool rifiutato = false,
+    String? muscolo,
+    Map<String, DateTime>? azzeramenti,
+  }) {
     return Scheda(
       giorni: giorni,
       dataInizio: dataInizio,
       durataSettimane: durataSettimane,
       inizioScarico: inizio,
       scaricoRifiutato: rifiutato,
+      muscoloScarico: muscolo,
+      azzeramenti: azzeramenti ?? this.azzeramenti,
     );
   }
 
@@ -213,6 +227,11 @@ class Scheda {
       'durataSettimane': durataSettimane,
       'inizioScarico': inizioScarico?.toIso8601String(),
       'scaricoRifiutato': scaricoRifiutato,
+      'muscoloScarico': muscoloScarico,
+      'azzeramenti': {
+        for (final voce in azzeramenti.entries)
+          voce.key: voce.value.toIso8601String(),
+      },
       'giorni': [for (final giorno in giorni) giorno.toJson()],
     };
   }
@@ -224,6 +243,11 @@ class Scheda {
       // Nei dati vecchi queste voci non ci sono.
       inizioScarico: DateTime.tryParse(json['inizioScarico'] as String? ?? ''),
       scaricoRifiutato: json['scaricoRifiutato'] as bool? ?? false,
+      muscoloScarico: json['muscoloScarico'] as String?,
+      azzeramenti: {
+        for (final voce in (json['azzeramenti'] as Map? ?? const {}).entries)
+          voce.key as String: DateTime.parse(voce.value as String),
+      },
       giorni: [
         for (final mappa in json['giorni'] as List)
           GiornoAllenamento.fromJson(mappa as Map<String, dynamic>),

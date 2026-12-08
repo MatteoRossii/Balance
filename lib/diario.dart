@@ -45,10 +45,14 @@ class EsercizioFatto {
   // sapere se la tecnica era buona).
   final bool aumenta;
 
+  // true = fatto alleggerito (scarico).
+  final bool diScarico;
+
   const EsercizioFatto({
     required this.nome,
     required this.blocchi,
     this.aumenta = false,
+    this.diScarico = false,
   });
 
   // Riassunto in una riga: "40 kg · 8-8  +  30 kg · 12".
@@ -64,6 +68,7 @@ class EsercizioFatto {
       'nome': nome,
       'blocchi': [for (final blocco in blocchi) blocco.toJson()],
       'aumenta': aumenta,
+      'diScarico': diScarico,
     };
   }
 
@@ -83,6 +88,7 @@ class EsercizioFatto {
       blocchi: blocchi,
       // I dati salvati prima non hanno questa voce: vale "no".
       aumenta: json['aumenta'] as bool? ?? false,
+      diScarico: json['diScarico'] as bool? ?? false,
     );
   }
 }
@@ -227,7 +233,7 @@ EsercizioFatto? ultimaVolta(List<AllenamentoFatto> diario, String nome) {
       continue;
     }
     for (final esercizio in allenamento.esercizi) {
-      if (esercizio.nome == nome) {
+      if (esercizio.nome == nome && !esercizio.diScarico) {
         return esercizio;
       }
     }

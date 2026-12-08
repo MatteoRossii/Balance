@@ -31,6 +31,10 @@ class ConfigRegole {
   final double riduzioneRipetizioni = 0.25; // -25%, solo corpo libero
   final double passoCarico = 2.5; // kg
   final int durataScaricoGiorni = 7;
+
+  // --- Scarico mirato per indolenzimento (§3) ---
+  final int sogliaIndolenzimento = 4;
+  final double riduzioneCaricoMirato = 0.25; // -25%
 }
 
 // Il consiglio di oggi: una frase, oppure null se non c'è niente da dire.
@@ -150,7 +154,7 @@ StatoScarico statoScarico(
     // nell'ultima settimana). Uno fatto a metà scheda non conta.
     final aFine = giorniTra(scheda.dataInizio, inizio) >=
         scheda.durataSettimane * 7 - config.durataScaricoGiorni;
-    if (finita && aFine) {
+    if (finita && aFine && scheda.muscoloScarico == null) {
       return StatoScarico.concluso;
     }
   }
@@ -169,4 +173,128 @@ GiornoAllenamento giornoDiScarico(GiornoAllenamento giorno) {
       for (final esercizio in giorno.esercizi) esercizioDiScarico(esercizio),
     ],
   );
+}
+
+// Lo scarico mirato di un esercizio: meno serie e meno kg (anche nei
+// complementari), ripetizioni invariate.
+Esercizio esercizioDiScaricoMirato(
+  Esercizio esercizio, [
+  ConfigRegole config = const ConfigRegole(),
+]) {
+  double ridotto(double carico) {
+    if (carico == 0) {
+      return 0;
+    }
+    final passi =
+        carico * (1 - config.riduzioneCaricoMirato) / config.passoCarico;
+    final nuovo = passi.floor() * config.passoCarico;
+    return nuovo > 0 ? nuovo : min(carico, config.passoCarico);
+  }
+
+  return Esercizio(
+    nome: esercizio.nome,
+    note: esercizio.note,
+    muscoli: esercizio.muscoli,
+    multiarticolare: esercizio.multiarticolare,
+    blocchi: [
+      for (final blocco in esercizio.blocchi)
+        BloccoSerie(
+          serie: max(1, (blocco.serie * (1 - config.riduzioneSerie)).floor()),
+          ripetizioni: blocco.ripetizioni,
+          carico: ridotto(blocco.carico),
+        ),
+    ],
+  );
+}
+
+// Il giorno con alleggeriti solo gli esercizi di quel muscolo.
+GiornoAllenamento giornoDiScaricoMirato(
+  GiornoAllenamento giorno,
+  String muscolo,
+) {
+  return GiornoAllenamento(
+    nome: giorno.nome,
+    tipo: giorno.tipo,
+    esercizi: [
+      for (final esercizio in giorno.esercizi)
+        esercizio.muscoli.contains(muscolo)
+            ? esercizioDiScaricoMirato(esercizio)
+            : esercizio,
+    ],
+  );
+}
+
+// Per ogni muscolo: quante volte DI FILA era indolenzito in un giorno in
+// cui andava allenato (§3). Contano i giorni del diario e oggi.
+Map<String, int> contaIndolenzimento(
+  Scheda scheda,
+  List<CheckIn> checkIn,
+  List<AllenamentoFatto> diario,
+  DateTime oggi,
+) {
+  // (data, nome del giorno della scheda, era scarico di tutta la scheda)
+  final sedute = [
+    for (final fatto in diario) (fatto.data, fatto.nomeGiorno, fatto.diScarico),
+    if (allenamentoDiOggi(diario, oggi) == null && scheda.giorni.isNotEmpty)
+      (oggi, giornoDiOggi(scheda, diario).nome, false),
+  ];
+
+  final conteggi = <String, int>{};
+  for (final (data, nomeGiorno, diScarico) in sedute) {
+    if (diScarico) {
+      conteggi.clear(); // dopo uno scarico si riparte da zero
+      continue;
+    }
+    CheckIn? quelGiorno;
+    for (final c in checkIn) {
+      if (stessoGiorno(c.data, data)) {
+        quelGiorno = c;
+      }
+    }
+    if (quelGiorno == null) {
+      continue; // senza check-in il conteggio non cambia
+    }
+    final allenati = <String>{
+      for (final giorno in scheda.giorni)
+        if (giorno.nome == nomeGiorno)
+          for (final esercizio in giorno.esercizi) ...esercizio.muscoli,
+    };
+    for (final muscolo in allenati) {
+      final azzerato = scheda.azzeramenti[muscolo];
+      if (azzerato != null && giorniTra(azzerato, data) <= 0) {
+        continue;
+      }
+      conteggi[muscolo] = quelGiorno.muscoliDoloranti.contains(muscolo)
+          ? (conteggi[muscolo] ?? 0) + 1
+          : 0;
+    }
+  }
+  return conteggi;
+}
+
+// Il muscolo per cui proporre lo scarico mirato, oppure null.
+String? muscoloDaScaricare(
+  Scheda scheda,
+  List<CheckIn> checkIn,
+  List<AllenamentoFatto> diario,
+  DateTime oggi, [
+  ConfigRegole config = const ConfigRegole(),
+]) {
+  // Uno scarico alla volta: niente proposta se ce n'è già uno, o se quello
+  // di fine programmazione arriva entro una settimana.
+  if (statoScarico(scheda, oggi, config) != StatoScarico.nessuno) {
+    return null;
+  }
+  final mancano =
+      scheda.durataSettimane * 7 - giorniTra(scheda.dataInizio, oggi);
+  if (!scheda.scaricoRifiutato && mancano > 0 && mancano <= 7) {
+    return null;
+  }
+  final conteggi = contaIndolenzimento(scheda, checkIn, diario, oggi);
+  for (final muscolo in elencoMuscoli) {
+    if ((conteggi[muscolo] ?? 0) >= config.sogliaIndolenzimento) {
+      return muscolo;
+    }
+  }
+  return null;
 }

@@ -441,6 +441,14 @@ class _SchermataOggiState extends State<SchermataOggi> {
     final allenamentoOggi = allenamentoDiOggi(elencoDiario, DateTime.now());
     final scarico = statoScarico(schedaAttuale, DateTime.now());
     final inScarico = scarico == StatoScarico.attivo;
+    final muscoloScarico = schedaAttuale.muscoloScarico;
+    // Il muscolo per cui proporre lo scarico mirato (o null).
+    final proposta = muscoloDaScaricare(
+      schedaAttuale,
+      elencoCheckIn,
+      elencoDiario,
+      DateTime.now(),
+    );
     // Il giorno della scheda che tocca oggi.
     final giornoOggi = giornoDiOggi(schedaAttuale, elencoDiario);
 
@@ -698,13 +706,32 @@ class _SchermataOggiState extends State<SchermataOggi> {
           CardScarico(stato: scarico, onCambiato: () => setState(() {})),
           const SizedBox(height: 16),
         ],
+        if (proposta != null) ...[
+          CardIndolenzimento(
+            muscolo: proposta,
+            onCambiato: () => setState(() {}),
+          ),
+          const SizedBox(height: 16),
+        ],
         if (allenamentoOggi != null)
           _CardAllenamentoFatto(allenamento: allenamentoOggi)
         else
           _CardAllenamento(
             // Durante lo scarico: la copia alleggerita del giorno.
-            giorno: inScarico ? giornoDiScarico(giornoOggi) : giornoOggi,
-            inScarico: inScarico,
+            giorno: !inScarico
+                ? giornoOggi
+                : muscoloScarico == null
+                    ? giornoDiScarico(giornoOggi)
+                    : giornoDiScaricoMirato(giornoOggi, muscoloScarico),
+            originale: giornoOggi,
+            alleggeriti: {
+              if (inScarico)
+                for (final esercizio in giornoOggi.esercizi)
+                  if (muscoloScarico == null ||
+                      esercizio.muscoli.contains(muscoloScarico))
+                    esercizio.nome,
+            },
+            scaricoTotale: inScarico && muscoloScarico == null,
             bozza: bozzaDiOggi(bozzaOggi, giornoOggi, DateTime.now()),
             consiglio: consiglioDiOggi(_checkInOggi),
             // Ogni esercizio segnato e il salvataggio finale ridisegnano Oggi.
@@ -728,12 +755,17 @@ class _CardAllenamento extends StatelessWidget {
     required this.giorno,
     required this.bozza,
     required this.consiglio,
-    required this.inScarico,
+    required this.originale,
+    required this.alleggeriti,
+    required this.scaricoTotale,
     required this.onCambiato,
   });
 
-  // Settimana di scarico: niente aumenti e la scheda non si tocca.
-  final bool inScarico;
+  // Il giorno vero della scheda (`giorno` può essere la copia alleggerita).
+  final GiornoAllenamento originale;
+  // Esercizi in scarico: niente aumenti e i kg della scheda non si toccano.
+  final Set<String> alleggeriti;
+  final bool scaricoTotale;
 
   final GiornoAllenamento giorno;
   // Gli esercizi già segnati oggi (null = ancora nessuno).
@@ -780,6 +812,7 @@ class _CardAllenamento extends StatelessWidget {
         ),
     ];
     final ultima = ultimaVolta(elencoDiario, esercizio.nome);
+    final inScarico = alleggeriti.contains(esercizio.nome);
     final daProvare = inScarico ? null : kgDaProvare(ultima, esercizio);
     // La casella parte spenta (accesa solo se stai correggendo un
     // esercizio in cui l'avevi già spuntata).
@@ -931,6 +964,7 @@ class _CardAllenamento extends StatelessWidget {
                     nome: esercizio.nome,
                     blocchi: blocchiFatti,
                     aumenta: aumenta,
+                    diScarico: inScarico,
                   ),
                 );
                 salvaBozza(bozzaOggi!);
@@ -967,7 +1001,7 @@ class _CardAllenamento extends StatelessWidget {
         data: DateTime(adesso.year, adesso.month, adesso.day),
         nomeGiorno: giorno.nome,
         esercizi: fatti,
-        diScarico: inScarico,
+        diScarico: scaricoTotale,
       ),
     );
     salvaDiario(elencoDiario);
@@ -975,8 +1009,11 @@ class _CardAllenamento extends StatelessWidget {
     // 2) Kg della scheda: ogni blocco si aggiorna SOLO se i kg sono saliti.
     // Serie e ripetizioni del piano non cambiano. Gli esercizi non segnati
     // restano come sono.
-    for (var i = 0; !inScarico && i < giorno.esercizi.length; i++) {
-      final vecchio = giorno.esercizi[i];
+    for (var i = 0; i < originale.esercizi.length; i++) {
+      final vecchio = originale.esercizi[i];
+      if (alleggeriti.contains(vecchio.nome)) {
+        continue;
+      }
       EsercizioFatto? fatto;
       for (final candidato in fatti) {
         if (candidato.nome == vecchio.nome) {
@@ -988,7 +1025,7 @@ class _CardAllenamento extends StatelessWidget {
         continue;
       }
       final segnato = fatto;
-      giorno.esercizi[i] = Esercizio(
+      originale.esercizi[i] = Esercizio(
         nome: vecchio.nome,
         note: vecchio.note,
         muscoli: vecchio.muscoli,
@@ -1089,7 +1126,7 @@ class _CardAllenamento extends StatelessWidget {
                 child: fatto == null
                     ? DettaglioEsercizio(
                         esercizio: esercizio,
-                        inAumento: !inScarico &&
+                        inAumento: !alleggeriti.contains(esercizio.nome) &&
                             kgDaProvare(
                                   ultimaVolta(elencoDiario, esercizio.nome),
                                   esercizio,
