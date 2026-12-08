@@ -1,3 +1,5 @@
+import 'settimana.dart';
+
 // I muscoli dell'app: usati nel check-in e negli esercizi.
 const elencoMuscoli = [
   'Petto',
@@ -168,12 +170,18 @@ class Scheda {
   // Per ogni muscolo: fino a questa data l'indolenzimento non si conta più.
   final Map<String, DateTime> azzeramenti;
 
-  // Giorni della settimana in cui ti alleni (1 = lunedì ... 7 = domenica).
-  // Vuoto = non impostati: ogni giorno è buono.
-  final List<int> giorniAllenamento;
-  final DateTime? giorniDal; // da quando valgono
+  // La settimana tipo: 1 = lunedì ... 7 = domenica. Giorno assente = riposo.
+  // Vuota = non impostata: ogni giorno è di palestra.
+  final Map<int, Impegno> settimana;
+  final DateTime? giorniDal; // da quando vale
   final DateTime? recuperoRifiutato; // la seduta saltata a cui hai detto no
-  final DateTime? allenamentoExtra; // giorno di riposo in cui ti alleni
+  // "Cambia attività": vale solo nel giorno cambioData.
+  // 'riposo', 'corsa' oppure 'palestra:Giorno B'.
+  final DateTime? cambioData;
+  final String? cambio;
+
+  // Gli sport che pratichi.
+  final List<Sport> sport;
 
   const Scheda({
     required this.giorni,
@@ -183,31 +191,51 @@ class Scheda {
     this.scaricoRifiutato = false,
     this.muscoloScarico,
     this.azzeramenti = const {},
-    this.giorniAllenamento = const [],
+    this.sport = Sport.pronti,
+    this.settimana = const {},
     this.giorniDal,
     this.recuperoRifiutato,
-    this.allenamentoExtra,
+    this.cambioData,
+    this.cambio,
   });
 
-  Scheda conGiorni(List<int> giorni, DateTime dal) {
-    return _copia(giorniAllenamento: giorni, giorniDal: dal);
+  Scheda conSettimana(Map<int, Impegno> nuova, DateTime dal) {
+    return _copia(settimana: nuova, giorniDal: dal);
+  }
+
+  // Togliere uno sport lo toglie anche dalla settimana.
+  Scheda conSport(List<Sport> nuovi) {
+    return _copia(
+      sport: nuovi,
+      settimana: {
+        for (final voce in settimana.entries)
+          if (nuovi.contains(voce.value.sport)) voce.key: voce.value,
+      },
+      togliCambio: true,
+    );
   }
 
   Scheda conRecuperoRifiutato(DateTime saltato) {
     return _copia(recuperoRifiutato: saltato);
   }
 
-  // null = annulla l'allenamento nel giorno di riposo.
-  Scheda conAllenamentoExtra(DateTime? giorno) {
-    return _copia(allenamentoExtra: giorno, togliExtra: giorno == null);
+  // scelta null = si torna alla settimana tipo.
+  Scheda conCambio(DateTime giorno, String? scelta) {
+    return _copia(
+      cambioData: giorno,
+      cambio: scelta,
+      togliCambio: scelta == null,
+    );
   }
 
   Scheda _copia({
-    List<int>? giorniAllenamento,
+    List<Sport>? sport,
+    Map<int, Impegno>? settimana,
     DateTime? giorniDal,
     DateTime? recuperoRifiutato,
-    DateTime? allenamentoExtra,
-    bool togliExtra = false,
+    DateTime? cambioData,
+    String? cambio,
+    bool togliCambio = false,
   }) {
     return Scheda(
       giorni: giorni,
@@ -217,11 +245,12 @@ class Scheda {
       scaricoRifiutato: scaricoRifiutato,
       muscoloScarico: muscoloScarico,
       azzeramenti: azzeramenti,
-      giorniAllenamento: giorniAllenamento ?? this.giorniAllenamento,
+      sport: sport ?? this.sport,
+      settimana: settimana ?? this.settimana,
       giorniDal: giorniDal ?? this.giorniDal,
       recuperoRifiutato: recuperoRifiutato ?? this.recuperoRifiutato,
-      allenamentoExtra:
-          togliExtra ? null : allenamentoExtra ?? this.allenamentoExtra,
+      cambioData: togliCambio ? null : cambioData ?? this.cambioData,
+      cambio: togliCambio ? null : cambio ?? this.cambio,
     );
   }
 
@@ -240,10 +269,12 @@ class Scheda {
       scaricoRifiutato: rifiutato,
       muscoloScarico: muscolo,
       azzeramenti: azzeramenti ?? this.azzeramenti,
-      giorniAllenamento: giorniAllenamento,
+      sport: sport,
+      settimana: settimana,
       giorniDal: giorniDal,
       recuperoRifiutato: recuperoRifiutato,
-      allenamentoExtra: allenamentoExtra,
+      cambioData: cambioData,
+      cambio: cambio,
     );
   }
 
@@ -279,10 +310,14 @@ class Scheda {
       'inizioScarico': inizioScarico?.toIso8601String(),
       'scaricoRifiutato': scaricoRifiutato,
       'muscoloScarico': muscoloScarico,
-      'giorniAllenamento': giorniAllenamento,
+      'sport': [for (final s in sport) s.id],
+      'settimana': {
+        for (final voce in settimana.entries) '${voce.key}': voce.value.codice,
+      },
       'giorniDal': giorniDal?.toIso8601String(),
       'recuperoRifiutato': recuperoRifiutato?.toIso8601String(),
-      'allenamentoExtra': allenamentoExtra?.toIso8601String(),
+      'cambioData': cambioData?.toIso8601String(),
+      'cambio': cambio,
       'azzeramenti': {
         for (final voce in azzeramenti.entries)
           voce.key: voce.value.toIso8601String(),
@@ -299,13 +334,17 @@ class Scheda {
       inizioScarico: DateTime.tryParse(json['inizioScarico'] as String? ?? ''),
       scaricoRifiutato: json['scaricoRifiutato'] as bool? ?? false,
       muscoloScarico: json['muscoloScarico'] as String?,
-      giorniAllenamento:
-          (json['giorniAllenamento'] as List?)?.cast<int>() ?? const [],
+      // Dati salvati prima della scelta degli sport: palestra e corsa.
+      sport: (json['sport'] as List?)
+              ?.map((id) => Sport.daId(id as String))
+              .toList() ??
+          Sport.pronti,
+      settimana: _leggiSettimana(json),
       giorniDal: DateTime.tryParse(json['giorniDal'] as String? ?? ''),
       recuperoRifiutato:
           DateTime.tryParse(json['recuperoRifiutato'] as String? ?? ''),
-      allenamentoExtra:
-          DateTime.tryParse(json['allenamentoExtra'] as String? ?? ''),
+      cambioData: DateTime.tryParse(json['cambioData'] as String? ?? ''),
+      cambio: json['cambio'] as String?,
       azzeramenti: {
         for (final voce in (json['azzeramenti'] as Map? ?? const {}).entries)
           voce.key as String: DateTime.parse(voce.value as String),
@@ -316,4 +355,23 @@ class Scheda {
       ],
     );
   }
+}
+
+Map<int, Impegno> _leggiSettimana(Map<String, dynamic> json) {
+  final salvata = json['settimana'] as Map?;
+  if (salvata == null) {
+    // Formato vecchio: solo i giorni di allenamento, tutti di palestra.
+    return {
+      for (final g in json['giorniAllenamento'] as List? ?? const [])
+        g as int: const Impegno(Sport.palestra),
+    };
+  }
+  final settimana = <int, Impegno>{};
+  for (final voce in salvata.entries) {
+    final impegno = Impegno.daCodice(voce.value as String);
+    if (impegno != null) {
+      settimana[int.parse(voce.key as String)] = impegno;
+    }
+  }
+  return settimana;
 }

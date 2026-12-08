@@ -11,6 +11,7 @@ import 'archivio.dart';
 import 'card_riposo.dart';
 import 'card_scarico.dart';
 import 'scheda.dart';
+import 'settimana.dart';
 import 'stile_allenamento.dart'; // GiornoAllenamento
 import 'schermata_scheda.dart'; // schedaAttuale
 import 'da_fare.dart';
@@ -69,6 +70,8 @@ List<AllenamentoFatto> elencoDiario = [];
 // La bozza dell'allenamento in corso (null = niente di iniziato).
 // main() la carica all'avvio; la card Allenamento la aggiorna a ogni esercizio.
 BozzaAllenamento? bozzaOggi;
+// Le corse registrate.
+List<SedutaFatta> elencoSedute = [];
 
 // StatefulWidget: la schermata deve ricordare le scelte del check-in.
 class SchermataOggi extends StatefulWidget {
@@ -451,7 +454,23 @@ class _SchermataOggiState extends State<SchermataOggi> {
       DateTime.now(),
     );
     // Il giorno della scheda che tocca oggi.
-    final giornoOggi = giornoDiOggi(schedaAttuale, elencoDiario);
+    // Con esercizi già registrati il giorno è quello della bozza.
+    var giornoOggi = giornoScelto(schedaAttuale, elencoDiario, DateTime.now());
+    for (final giorno in schedaAttuale.giorni) {
+      if (bozzaDiOggi(bozzaOggi, giorno, DateTime.now()) != null) {
+        giornoOggi = giorno;
+      }
+    }
+    final bozza = bozzaDiOggi(bozzaOggi, giornoOggi, DateTime.now());
+    final piano = pianoDi(schedaAttuale, DateTime.now());
+    // Senza palestra spariscono scarico e allenamento con i pesi.
+    final conPalestra = schedaAttuale.sport.contains(Sport.palestra);
+    SedutaFatta? sedutaOggi;
+    for (final corsa in elencoSedute) {
+      if (stessoGiorno(corsa.data, DateTime.now())) {
+        sedutaOggi = corsa;
+      }
+    }
 
     // ListView come nella Scheda: si può scorrere su schermi piccoli.
     return ListView(
@@ -703,27 +722,38 @@ class _SchermataOggiState extends State<SchermataOggi> {
         // Oggi già fatto → card "✓ fatto"; altrimenti il giorno che tocca
         // (quello dopo l'ultimo nel diario), con la bozza di oggi se c'è.
         // Scarico: proposta, settimana in corso o ripartenza.
-        if (scarico != StatoScarico.nessuno) ...[
+        if (conPalestra && scarico != StatoScarico.nessuno) ...[
           CardScarico(stato: scarico, onCambiato: () => setState(() {})),
           const SizedBox(height: 16),
         ],
-        if (proposta != null) ...[
+        if (conPalestra && proposta != null) ...[
           CardIndolenzimento(
             muscolo: proposta,
             onCambiato: () => setState(() {}),
           ),
           const SizedBox(height: 16),
         ],
-        if (allenamentoOggi != null)
-          _CardAllenamentoFatto(allenamento: allenamentoOggi)
-        // Riposo (a meno che tu non abbia già iniziato a segnare esercizi).
-        else if (giornoDiRiposo(schedaAttuale, DateTime.now()) &&
-            bozzaDiOggi(bozzaOggi, giornoOggi, DateTime.now()) == null)
-          CardRiposo(
-            giorno: giornoOggi,
-            onCambiato: () => setState(() {}),
+        if (schedaAttuale.sport.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(20),
+              child: TestataCard(
+                icona: Icons.sports,
+                titolo: 'Scegli i tuoi sport',
+                sottotitolo: 'Impostali nella sezione Scheda.',
+              ),
+            ),
           )
-        else ...[
+        else if (allenamentoOggi != null)
+          _CardAllenamentoFatto(allenamento: allenamentoOggi)
+        else if (sedutaOggi != null)
+          CardSportFatto(seduta: sedutaOggi)
+        // Se hai già registrato un esercizio, resta la palestra.
+        else if (bozza == null && piano != null && piano != Sport.palestra)
+          CardSport(sport: piano, onCambiato: () => setState(() {}))
+        else if (bozza == null && piano == null)
+          CardRiposo(onCambiato: () => setState(() {}))
+        else
           _CardAllenamento(
             // Durante lo scarico: la copia alleggerita del giorno.
             giorno: !inScarico
@@ -740,27 +770,19 @@ class _SchermataOggiState extends State<SchermataOggi> {
                     esercizio.nome,
             },
             scaricoTotale: inScarico && muscoloScarico == null,
-            bozza: bozzaDiOggi(bozzaOggi, giornoOggi, DateTime.now()),
+            bozza: bozza,
             consiglio: consiglioDiOggi(_checkInOggi),
             // Ogni esercizio segnato e il salvataggio finale ridisegnano Oggi.
             onCambiato: () => setState(() {}),
           ),
-          // Tocco sbagliato su un giorno di riposo: si torna indietro.
-          if (schedaAttuale.allenamentoExtra != null &&
-              stessoGiorno(schedaAttuale.allenamentoExtra!, DateTime.now()) &&
-              bozzaDiOggi(bozzaOggi, giornoOggi, DateTime.now()) == null)
-            TextButton(
-              onPressed: () {
-                setState(() {
-                  schedaAttuale = schedaAttuale.conAllenamentoExtra(null);
-                });
-                salvaScheda(schedaAttuale);
-              },
-              child: const Text('Torna al giorno di riposo'),
-            ),
-        ],
+        // Cambiare attività o giorno della scheda, finché non hai iniziato.
+        if (schedaAttuale.sport.isNotEmpty &&
+            allenamentoOggi == null &&
+            sedutaOggi == null &&
+            bozza == null)
+          PulsanteCambia(onCambiato: () => setState(() {})),
         // Lo scarico si può anche decidere da soli.
-        if (scarico == StatoScarico.nessuno) ...[
+        if (conPalestra && scarico == StatoScarico.nessuno) ...[
           const SizedBox(height: 8),
           PulsanteScarico(onCambiato: () => setState(() {})),
         ],

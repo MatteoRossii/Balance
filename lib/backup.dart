@@ -17,6 +17,7 @@ import 'check_in.dart';
 import 'da_fare.dart';
 import 'diario.dart';
 import 'scheda.dart';
+import 'settimana.dart';
 
 // Il nome con cui il testo si riconosce come backup di Balance.
 const _nomeApp = 'balance';
@@ -32,12 +33,15 @@ class DatiBackup {
   final List<AllenamentoFatto> diario;
   final BozzaAllenamento? bozza; // null = nessun allenamento iniziato
 
+  final List<SedutaFatta> corse;
+
   const DatiBackup({
     required this.scheda,
     required this.checkIn,
     required this.daFare,
     required this.diario,
     required this.bozza,
+    this.corse = const [],
   });
 }
 
@@ -53,6 +57,7 @@ String creaBackup(DatiBackup dati, DateTime adesso) {
     'dafare': [for (final a in dati.daFare) a.toJson()],
     'diario': [for (final d in dati.diario) d.toJson()],
     'bozza': dati.bozza?.toJson(),
+    'corse': [for (final c in dati.corse) c.toJson()],
   };
   return const JsonEncoder.withIndent(' ').convert(mappa);
 }
@@ -86,6 +91,11 @@ DatiBackup leggiBackup(String testo) {
 
   try {
     return DatiBackup(
+      // Nei backup vecchi le corse non ci sono.
+      corse: [
+        for (final m in decodificato['corse'] as List? ?? const [])
+          SedutaFatta.fromJson(m as Map<String, dynamic>),
+      ],
       scheda: Scheda.fromJson(decodificato['scheda'] as Map<String, dynamic>),
       checkIn: [
         for (final m in decodificato['checkin'] as List)

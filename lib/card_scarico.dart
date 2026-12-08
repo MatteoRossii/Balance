@@ -103,7 +103,8 @@ class CardScarico extends StatelessWidget {
                 giorni: schedaAttuale.giorni,
                 dataInizio: _oggi(),
                 durataSettimane: schedaAttuale.durataSettimane,
-                giorniAllenamento: schedaAttuale.giorniAllenamento,
+                sport: schedaAttuale.sport,
+                settimana: schedaAttuale.settimana,
                 giorniDal: schedaAttuale.giorniDal,
                 // Si riparte: l'indolenzimento si conta da capo.
                 azzeramenti: {

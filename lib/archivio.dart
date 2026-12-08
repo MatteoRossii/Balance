@@ -12,6 +12,7 @@ import 'dart:convert'; // jsonEncode / jsonDecode: mappa ⇄ testo JSON
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'scheda.dart';
+import 'settimana.dart';
 import 'check_in.dart';
 import 'da_fare.dart';
 import 'diario.dart';
@@ -27,6 +28,8 @@ Scheda schedaVuota() {
     // Solo giorno/mese/anno di oggi (senza ore e minuti).
     dataInizio: DateTime(adesso.year, adesso.month, adesso.day),
     durataSettimane: 8,
+    // Al primo avvio gli sport li scegli tu.
+    sport: const [],
     giorni: [
       GiornoAllenamento(nome: 'Giorno A', tipo: 'Allenamento', esercizi: []),
     ],
@@ -174,4 +177,31 @@ Future<void> salvaBozza(BozzaAllenamento bozza) async {
 Future<void> cancellaBozza() async {
   final archivio = await SharedPreferences.getInstance();
   await archivio.remove(_chiaveBozza);
+}
+
+// ---- CORSE ----
+const _chiaveCorse = 'corse';
+
+Future<List<SedutaFatta>> caricaSedute() async {
+  final archivio = await SharedPreferences.getInstance();
+  final testo = archivio.getString(_chiaveCorse);
+  if (testo == null) {
+    return [];
+  }
+  try {
+    return [
+      for (final mappa in jsonDecode(testo) as List)
+        SedutaFatta.fromJson(mappa as Map<String, dynamic>),
+    ];
+  } catch (errore) {
+    return [];
+  }
+}
+
+Future<void> salvaSedute(List<SedutaFatta> elenco) async {
+  final archivio = await SharedPreferences.getInstance();
+  await archivio.setString(
+    _chiaveCorse,
+    jsonEncode([for (final corsa in elenco) corsa.toJson()]),
+  );
 }

@@ -43,6 +43,7 @@ Future<void> main() async {
   elencoDiario = await caricaDiario();
   // La bozza dell'allenamento in corso (se ne avevi iniziato uno).
   bozzaOggi = await caricaBozza();
+  elencoSedute = await caricaSedute();
   elencoDaFare = await caricaDaFare();
   elencoDaFare.removeWhere(
     (attivita) => !daMostrare(attivita, DateTime.now()),

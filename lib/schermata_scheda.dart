@@ -13,6 +13,7 @@ import 'catalogo.dart';
 import 'dettaglio_esercizio.dart';
 import 'diario.dart'; // formattaKg
 import 'scheda.dart';
+import 'settimana.dart';
 import 'tema.dart';
 
 // Scrive una data come "3/11/2026". Una sola funzione usata sia nella
@@ -65,53 +66,201 @@ class _SchermataSchedaState extends State<SchermataScheda> {
     salvaScheda(schedaAttuale);
   }
 
-  // I giorni della settimana in cui ti alleni (tocca per accendere/spegnere).
-  Widget _cardGiorniSettimana() {
-    const nomi = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
-    final scelti = schedaAttuale.giorniAllenamento;
+  // Sport e settimana si impostano di rado: stanno in una card che si apre.
+  Widget _cardSettimana() {
+    final scheda = schedaAttuale;
+    // Riassunto: "Palestra 3 · Corsa 2" (giorni a settimana).
+    final riassunto = [
+      for (final sport in scheda.sport)
+        scheda.settimana.isEmpty
+            ? sport.nome
+            : '${sport.nome} '
+                '${scheda.settimana.values.where((i) => i.sport == sport).length}',
+    ].join(' · ');
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        // La chiave fa ricordare se era aperta mentre scorri.
+        key: const PageStorageKey('settimana'),
+        // Al primo avvio, senza sport, è già aperta.
+        initiallyExpanded: scheda.sport.isEmpty,
+        shape: const Border(),
+        collapsedShape: const Border(),
+        tilePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+        childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        title: Text(
+          'La mia settimana',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+              ),
+        ),
+        subtitle: Text(
+          riassunto.isEmpty ? 'Scegli i tuoi sport' : riassunto,
+          style: const TextStyle(color: coloreTestoSecondario),
+        ),
+        children: [
+          _sceltaSport(),
+          if (scheda.sport.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _giorniSettimana(),
+          ],
+        ],
+      ),
+    );
+  }
+
+  void _cambiaSport(List<Sport> nuovi) {
+    _aggiornaESalva(() => schedaAttuale = schedaAttuale.conSport(nuovi));
+  }
+
+  // Gli sport che pratichi: Palestra e Corsa si accendono, gli altri
+  // li aggiungi scrivendo il nome (e li togli con la ✕).
+  Widget _sceltaSport() {
+    final miei = schedaAttuale.sport;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            Text(
-              'Giorni di allenamento',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                  ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                // weekday: 1 = lunedì ... 7 = domenica.
-                for (var g = 1; g <= 7; g++)
-                  FilterChip(
-                    label: Text(nomi[g - 1]),
-                    showCheckmark: false,
-                    selected: scelti.contains(g),
-                    onSelected: (acceso) {
-                      final adesso = DateTime.now();
-                      _aggiornaESalva(() {
-                        schedaAttuale = schedaAttuale.conGiorni(
-                          [
-                            for (final x in scelti)
-                              if (x != g) x,
-                            if (acceso) g,
-                          ],
-                          DateTime(adesso.year, adesso.month, adesso.day),
-                        );
-                      });
-                    },
-                  ),
-              ],
+            for (final sport in Sport.pronti)
+              FilterChip(
+                label: Text(sport.nome),
+                selected: miei.contains(sport),
+                onSelected: (acceso) => _cambiaSport([
+                  for (final s in miei)
+                    if (s != sport) s,
+                  if (acceso) sport,
+                ]),
+              ),
+            for (final sport in miei)
+              if (!Sport.pronti.contains(sport))
+                InputChip(
+                  label: Text(sport.nome),
+                  onDeleted: () => _cambiaSport([
+                    for (final s in miei)
+                      if (s != sport) s,
+                  ]),
+                  deleteButtonTooltipMessage: 'Rimuovi',
+                ),
+            ActionChip(
+              avatar: const Icon(Icons.add, size: 18),
+              label: const Text('Aggiungi'),
+              onPressed: _apriNuovoSport,
             ),
           ],
         ),
+      ],
+    );
+  }
+
+  void _apriNuovoSport() {
+    var nome = '';
+    final chiave = GlobalKey<FormState>();
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Nuovo sport'),
+        content: Form(
+          key: chiave,
+          child: TextFormField(
+            autofocus: true,
+            textCapitalization: TextCapitalization.sentences,
+            maxLength: 20,
+            decoration: const InputDecoration(hintText: 'Es. Nuoto'),
+            onChanged: (testo) => nome = testo.trim(),
+            validator: (testo) {
+              final scritto = (testo ?? '').trim().toLowerCase();
+              if (scritto.isEmpty) {
+                return 'Inserisci il nome';
+              }
+              // ? e : servono all'app per salvare la settimana.
+              if (scritto.contains('?') || scritto.contains(':')) {
+                return 'Non usare ? e :';
+              }
+              if (scritto == 'riposo' ||
+                  Sport.pronti.any((s) => s.id == scritto) ||
+                  schedaAttuale.sport
+                      .any((s) => s.nome.toLowerCase() == scritto)) {
+                return 'Nome non disponibile';
+              }
+              return null;
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Annulla'),
+          ),
+          TextButton(
+            onPressed: () {
+              if (!chiave.currentState!.validate()) {
+                return;
+              }
+              Navigator.pop(context);
+              _cambiaSport([...schedaAttuale.sport, Sport.personale(nome)]);
+            },
+            child: const Text('Aggiungi'),
+          ),
+        ],
       ),
+    );
+  }
+
+  // La settimana tipo: per ogni giorno un'attività (o riposo).
+  Widget _giorniSettimana() {
+    const nomi = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // weekday: 1 = lunedì ... 7 = domenica.
+        for (var g = 1; g <= 7; g++)
+          Row(
+            children: [
+              SizedBox(width: 48, child: Text(nomi[g - 1])),
+              Expanded(
+                child: DropdownButton<String>(
+                  isExpanded: true,
+                  // '' = riposo; gli altri sono i codici di Impegno.
+                  value: schedaAttuale.settimana[g]?.codice ?? '',
+                  underline: const SizedBox.shrink(),
+                  items: [
+                    const DropdownMenuItem(value: '', child: Text('Riposo')),
+                    for (final sport in schedaAttuale.sport)
+                      for (final facoltativo in [false, true])
+                        DropdownMenuItem(
+                          value:
+                              Impegno(sport, facoltativo: facoltativo).codice,
+                          child: Text(
+                            facoltativo
+                                ? '${sport.nome} (facoltativa)'
+                                : sport.nome,
+                          ),
+                        ),
+                  ],
+                  onChanged: (codice) {
+                    final impegno = Impegno.daCodice(codice ?? '');
+                    final adesso = DateTime.now();
+                    _aggiornaESalva(() {
+                      schedaAttuale = schedaAttuale.conSettimana(
+                        {
+                          for (final voce in schedaAttuale.settimana.entries)
+                            if (voce.key != g) voce.key: voce.value,
+                          if (impegno != null) g: impegno,
+                        },
+                        DateTime(adesso.year, adesso.month, adesso.day),
+                      );
+                    });
+                  },
+                ),
+              ),
+            ],
+          ),
+      ],
     );
   }
 
@@ -698,10 +847,12 @@ class _SchermataSchedaState extends State<SchermataScheda> {
                         muscoloScarico:
                             uguale ? schedaAttuale.muscoloScarico : null,
                         azzeramenti: schedaAttuale.azzeramenti,
-                        giorniAllenamento: schedaAttuale.giorniAllenamento,
+                        sport: schedaAttuale.sport,
+                        settimana: schedaAttuale.settimana,
                         giorniDal: schedaAttuale.giorniDal,
                         recuperoRifiutato: schedaAttuale.recuperoRifiutato,
-                        allenamentoExtra: schedaAttuale.allenamentoExtra,
+                        cambioData: schedaAttuale.cambioData,
+                        cambio: schedaAttuale.cambio,
                       );
                     });
                     Navigator.pop(context);
@@ -777,94 +928,99 @@ class _SchermataSchedaState extends State<SchermataScheda> {
         ),
         const SizedBox(height: 16), // spazio tra blocchi: 16
 
-        _CardAvanzamento(
-          scheda: scheda,
-          onModifica: _apriModuloProgrammazione,
-        ),
-        const SizedBox(height: 16),
-        _cardGiorniSettimana(),
-        const SizedBox(height: 16),
+        _cardSettimana(),
+        // Tutto quello che segue riguarda solo la palestra.
+        if (scheda.sport.contains(Sport.palestra)) ...[
+          const SizedBox(height: 16),
+          _CardAvanzamento(
+            scheda: scheda,
+            onModifica: _apriModuloProgrammazione,
+          ),
+          const SizedBox(height: 16),
 
-        // Selettore dei giorni A / B / C.
-        // <int>: il valore di ogni pulsante è la posizione del giorno
-        // nella lista (0, 1, 2), come _giornoSelezionato.
-        // A sinistra i giorni, a destra il pulsante per aggiungerne uno.
-        Row(
-          children: [
-            Expanded(
-              child: SegmentedButton<int>(
-                // Un pulsante per ogni giorno della scheda ("collection for"):
-                // se la scheda avesse 4 giorni, i pulsanti diventerebbero 4 da soli.
-                segments: [
-                  for (var i = 0; i < scheda.giorni.length; i++)
-                    ButtonSegment(value: i, label: Text(scheda.giorni[i].nome)),
-                ],
-                // Vuole un Set (insieme) perché permetterebbe anche più selezioni;
-                // {x} è un Set con un solo elemento.
-                selected: {_giornoSelezionato},
-                // Chiamata quando tocchi un pulsante: `nuovi` è il Set con la
-                // nuova selezione (es. {2} se tocchi C). .first prende l'unico valore.
-                // setState ridisegna lo schermo con il nuovo giorno.
-                onSelectionChanged: (nuovi) {
-                  setState(() => _giornoSelezionato = nuovi.first);
-                },
-                // Toglie la ✓ accanto alla lettera selezionata.
-                showSelectedIcon: false,
+          // Selettore dei giorni A / B / C.
+          // <int>: il valore di ogni pulsante è la posizione del giorno
+          // nella lista (0, 1, 2), come _giornoSelezionato.
+          // A sinistra i giorni, a destra il pulsante per aggiungerne uno.
+          Row(
+            children: [
+              Expanded(
+                child: SegmentedButton<int>(
+                  // Un pulsante per ogni giorno della scheda ("collection for"):
+                  // se la scheda avesse 4 giorni, i pulsanti diventerebbero 4 da soli.
+                  segments: [
+                    for (var i = 0; i < scheda.giorni.length; i++)
+                      ButtonSegment(
+                          value: i, label: Text(scheda.giorni[i].nome)),
+                  ],
+                  // Vuole un Set (insieme) perché permetterebbe anche più selezioni;
+                  // {x} è un Set con un solo elemento.
+                  selected: {_giornoSelezionato},
+                  // Chiamata quando tocchi un pulsante: `nuovi` è il Set con la
+                  // nuova selezione (es. {2} se tocchi C). .first prende l'unico valore.
+                  // setState ridisegna lo schermo con il nuovo giorno.
+                  onSelectionChanged: (nuovi) {
+                    setState(() => _giornoSelezionato = nuovi.first);
+                  },
+                  // Toglie la ✓ accanto alla lettera selezionata.
+                  showSelectedIcon: false,
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            // Pulsante tondo con il +, sfondo verde chiaro.
-            IconButton.filledTonal(
-              onPressed: _apriModuloGiorno,
-              icon: const Icon(Icons.add),
-              tooltip: 'Aggiungi giorno',
-            ),
-          ],
-        ),
-        const SizedBox(height: 16), //lascia spazio tra i pulsanti e l'esercizio
-        // Tipo del giorno a sinistra, matita per modificarlo a destra.
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                giorno.tipo,
-                style: testi.titleMedium?.copyWith(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
+              const SizedBox(width: 8),
+              // Pulsante tondo con il +, sfondo verde chiaro.
+              IconButton.filledTonal(
+                onPressed: _apriModuloGiorno,
+                icon: const Icon(Icons.add),
+                tooltip: 'Aggiungi giorno',
+              ),
+            ],
+          ),
+          const SizedBox(
+              height: 16), //lascia spazio tra i pulsanti e l'esercizio
+          // Tipo del giorno a sinistra, matita per modificarlo a destra.
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  giorno.tipo,
+                  style: testi.titleMedium?.copyWith(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: () => _apriModuloGiorno(giorno),
+                icon: const Icon(Icons.edit_outlined),
+                tooltip: 'Modifica giorno',
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (final esercizio in giorno.esercizi)
+            Card(
+              // Taglia l'effetto del tocco lungo gli angoli arrotondati.
+              clipBehavior: Clip.antiAlias,
+              // InkWell: rende toccabile ciò che contiene, con l'effetto "onda".
+              child: InkWell(
+                onTap: () => _apriModuloEsercizio(esercizio),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  // Nome + un blocco per riga + nota (stesso aspetto di Oggi).
+                  child: DettaglioEsercizio(esercizio: esercizio),
                 ),
               ),
             ),
-            IconButton(
-              onPressed: () => _apriModuloGiorno(giorno),
-              icon: const Icon(Icons.edit_outlined),
-              tooltip: 'Modifica giorno',
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        for (final esercizio in giorno.esercizi)
-          Card(
-            // Taglia l'effetto del tocco lungo gli angoli arrotondati.
-            clipBehavior: Clip.antiAlias,
-            // InkWell: rende toccabile ciò che contiene, con l'effetto "onda".
-            child: InkWell(
-              onTap: () => _apriModuloEsercizio(esercizio),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                // Nome + un blocco per riga + nota (stesso aspetto di Oggi).
-                child: DettaglioEsercizio(esercizio: esercizio),
-              ),
-            ),
-          ),
-        const SizedBox(height: 16),
+          const SizedBox(height: 16),
 
-        // PROVA: aggiunge sempre lo stesso esercizio al giorno selezionato.
-        // Nel prossimo passo lo sostituiremo con un modulo da compilare.
-        FilledButton.icon(
-          onPressed: _apriModuloEsercizio,
-          icon: const Icon(Icons.add),
-          label: const Text('Aggiungi esercizio'),
-        ),
+          // PROVA: aggiunge sempre lo stesso esercizio al giorno selezionato.
+          // Nel prossimo passo lo sostituiremo con un modulo da compilare.
+          FilledButton.icon(
+            onPressed: _apriModuloEsercizio,
+            icon: const Icon(Icons.add),
+            label: const Text('Aggiungi esercizio'),
+          ),
+        ],
       ],
     );
   }
@@ -894,7 +1050,7 @@ class _CardAvanzamento extends StatelessWidget {
     // Qui usiamo la regola scritta in scheda.dart: la UI non fa calcoli,
     // chiede soltanto "è finita?" e sceglie il testo.
     final titolo = scheda.programmazioneFinita
-        ? 'Programmazione completata'
+        ? 'Completata'
         : 'Settimana ${scheda.settimanaCorrente} di ${scheda.durataSettimane}';
 
     // Card: angoli, bordo e colore arrivano già dal tema (tema.dart).
@@ -905,23 +1061,27 @@ class _CardAvanzamento extends StatelessWidget {
           // Allinea i figli a sinistra (di default sarebbero centrati).
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Titolo card: 17 semibold.
+            // Titolo e, sotto, settimana e data di inizio; a destra la matita.
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    titolo,
-                    style: testi.titleMedium?.copyWith(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                // Data di inizio, piccola e grigia, accanto alla matita.
-                Text(
-                  'dal ${_testoData(scheda.dataInizio)}',
-                  style: testi.bodyMedium?.copyWith(
-                    color: coloreTestoSecondario,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Programmazione palestra',
+                        style: testi.titleMedium?.copyWith(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        '$titolo · dal ${_testoData(scheda.dataInizio)}',
+                        style: testi.bodyMedium?.copyWith(
+                          color: coloreTestoSecondario,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 IconButton(

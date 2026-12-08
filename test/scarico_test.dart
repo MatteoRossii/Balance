@@ -2,6 +2,7 @@ import 'package:balance/check_in.dart';
 import 'package:balance/diario.dart';
 import 'package:balance/regole.dart';
 import 'package:balance/scheda.dart';
+import 'package:balance/settimana.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Crea un esercizio con un blocco, fa lo scarico, restituisce il blocco.
@@ -152,33 +153,58 @@ void main() {
     expect([blocco.serie, blocco.ripetizioni, blocco.carico], [2, 10, 75]);
   });
 
-  // Dicembre 2026: lunedì 7, mercoledì 9, venerdì 11.
+  // Dicembre 2026: lunedì 7, martedì 8, mercoledì 9, venerdì 11.
   DateTime dic(int g) => DateTime(2026, 12, g);
-  DateTime? saltata(List<int> fatti, int oggi, {DateTime? no}) {
-    var scheda = Scheda(
-      giorni: [],
-      dataInizio: dic(1),
-      durataSettimane: 8,
-    ).conGiorni([1, 3, 5], dic(1));
-    if (no != null) scheda = scheda.conRecuperoRifiutato(no);
+  Scheda mia() => Scheda(
+        giorni: [],
+        dataInizio: dic(1),
+        durataSettimane: 8,
+      ).conSettimana(const {
+        1: Impegno(Sport.palestra),
+        2: Impegno(Sport.corsa),
+        3: Impegno(Sport.palestra),
+        5: Impegno(Sport.corsa, facoltativo: true),
+        6: Impegno(Sport.palestra),
+      }, dic(1));
+  (DateTime, Sport)? saltata(List<int> palestra, List<int> corsa, int oggi) {
     return sedutaSaltata(
-      scheda,
-      [
-        for (final g in fatti)
-          AllenamentoFatto(data: dic(g), nomeGiorno: 'A', esercizi: const []),
-      ],
+      mia(),
+      {
+        Sport.palestra: palestra.map(dic).toList(),
+        Sport.corsa: corsa.map(dic).toList(),
+      },
       dic(oggi),
     );
   }
 
-  test('mercoledì saltato: giovedì si può recuperare', () {
-    expect(saltata([7], 10), dic(9));
-    expect(saltata([7], 10, no: dic(9)), null);
+  test('palestra di mercoledì saltata: giovedì si può recuperare', () {
+    expect(saltata([7], [8], 10), (dic(9), Sport.palestra));
+  });
+
+  test('corsa di martedì saltata, palestra fatta', () {
+    expect(saltata([7, 9], [1], 10), (dic(8), Sport.corsa));
   });
 
   test('niente da recuperare', () {
-    expect(saltata([7, 9], 10), null); // fatto
-    expect(saltata([7, 8], 10), null); // fatto in anticipo
-    expect(saltata([], 10), null); // diario vuoto
+    expect(saltata([7, 9], [8], 10), null);
+    expect(saltata([], [], 10), null);
+    // Venerdì è facoltativo: saltarlo non conta.
+    expect(saltata([7, 9, 12], [8], 13), null);
+  });
+
+  test('cambia attività vale solo quel giorno', () {
+    final scheda = mia().conCambio(dic(10), 'corsa');
+    expect(pianoDi(scheda, dic(10)), Sport.corsa);
+    expect(pianoDi(scheda, dic(17)), null);
+  });
+
+  test('la settimana si salva; i dati vecchi diventano palestra', () {
+    final letta = Scheda.fromJson(mia().toJson());
+    expect(letta.settimana[5]!.codice, 'corsa?');
+    final vecchia = Scheda.fromJson({
+      ...mia().toJson()..remove('settimana'),
+      'giorniAllenamento': [1, 3],
+    });
+    expect(vecchia.settimana.keys, [1, 3]);
   });
 }

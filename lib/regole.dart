@@ -11,6 +11,7 @@ import 'dart:math';
 import 'check_in.dart';
 import 'diario.dart';
 import 'scheda.dart';
+import 'settimana.dart';
 
 // Tutti i valori che si possono cambiare, in un posto solo (regole.md §7).
 // Per cambiare una soglia si modifica il numero qui sotto, non le regole.
@@ -237,8 +238,8 @@ Map<String, int> contaIndolenzimento(
     for (final fatto in diario) (fatto.data, fatto.nomeGiorno, fatto.diScarico),
     if (allenamentoDiOggi(diario, oggi) == null &&
         scheda.giorni.isNotEmpty &&
-        !giornoDiRiposo(scheda, oggi))
-      (oggi, giornoDiOggi(scheda, diario).nome, false),
+        pianoDi(scheda, oggi) == Sport.palestra)
+      (oggi, giornoScelto(scheda, diario, oggi).nome, false),
   ];
 
   final conteggi = <String, int>{};
@@ -301,54 +302,90 @@ String? muscoloDaScaricare(
   return null;
 }
 
-// ---------------- Giorni di allenamento e riposo ----------------
+// ---------------- La settimana: cosa si fa oggi ----------------
 
-// Oggi è di riposo? (Mai, se non hai scelto i giorni o se hai deciso di
-// allenarti lo stesso.)
-bool giornoDiRiposo(Scheda scheda, DateTime oggi) {
-  final extra = scheda.allenamentoExtra;
-  return scheda.giorniAllenamento.isNotEmpty &&
-      !scheda.giorniAllenamento.contains(oggi.weekday) &&
-      !(extra != null && stessoGiorno(extra, oggi));
+// La scelta fatta con "Cambia attività", se vale per quel giorno.
+String? cambioDi(Scheda scheda, DateTime giorno) {
+  final data = scheda.cambioData;
+  return data != null && stessoGiorno(data, giorno) ? scheda.cambio : null;
 }
 
-// L'ultimo giorno di allenamento prima di `data`.
-DateTime _giornoPrecedente(List<int> giorni, DateTime data) {
-  var d = DateTime(data.year, data.month, data.day - 1);
-  while (!giorni.contains(d.weekday)) {
-    d = DateTime(d.year, d.month, d.day - 1);
+// Lo sport di quel giorno, oppure null = riposo.
+Sport? pianoDi(Scheda scheda, DateTime giorno) {
+  final cambio = cambioDi(scheda, giorno);
+  if (cambio != null) {
+    if (cambio == 'riposo') {
+      return null;
+    }
+    return cambio.startsWith('palestra:') ? Sport.palestra : Sport.daId(cambio);
   }
-  return d;
+  if (scheda.settimana.isEmpty) {
+    // Settimana non impostata: ogni giorno il primo sport (palestra se c'è).
+    if (scheda.sport.contains(Sport.palestra)) {
+      return Sport.palestra;
+    }
+    return scheda.sport.isEmpty ? null : scheda.sport.first;
+  }
+  return scheda.settimana[giorno.weekday]?.sport;
 }
 
-// Il giorno in cui hai saltato l'ultima seduta prevista, oppure null.
-DateTime? sedutaSaltata(
+// Il giorno della scheda da fare: quello scelto a mano, altrimenti il
+// prossimo del giro A → B → C.
+GiornoAllenamento giornoScelto(
   Scheda scheda,
   List<AllenamentoFatto> diario,
   DateTime oggi,
 ) {
-  final giorni = scheda.giorniAllenamento;
-  // Chi non ha ancora salvato niente non ha niente da recuperare.
-  if (giorni.isEmpty || diario.isEmpty) {
-    return null;
+  final cambio = cambioDi(scheda, oggi);
+  for (final giorno in scheda.giorni) {
+    if (cambio == 'palestra:${giorno.nome}') {
+      return giorno;
+    }
   }
-  final previsto = _giornoPrecedente(giorni, oggi);
-  final dal = scheda.giorniDal;
-  if (dal != null && giorniTra(dal, previsto) < 0) {
-    return null; // i giorni non erano ancora impostati
+  return giornoDiOggi(scheda, diario);
+}
+
+// La seduta FISSA saltata più recente (ultimi 7 giorni), oppure null.
+// `fatte`: per ogni sport, le date delle sedute salvate.
+(DateTime, Sport)? sedutaSaltata(
+  Scheda scheda,
+  Map<Sport, List<DateTime>> fatte,
+  DateTime oggi,
+) {
+  final viste = <Sport>{};
+  for (var indietro = 1; indietro <= 7; indietro++) {
+    final giorno = DateTime(oggi.year, oggi.month, oggi.day - indietro);
+    final impegno = scheda.settimana[giorno.weekday];
+    // Di ogni sport conta solo l'ultimo giorno fisso.
+    if (impegno == null || impegno.facoltativo || !viste.add(impegno.sport)) {
+      continue;
+    }
+    final dal = scheda.giorniDal;
+    if (dal != null && giorniTra(dal, giorno) < 0) {
+      continue; // la settimana non era ancora impostata
+    }
+    final date = fatte[impegno.sport] ?? const [];
+    // Chi non ha mai salvato niente non ha niente da recuperare.
+    if (date.isEmpty || date.any((d) => giorniTra(giorno, d) >= 0)) {
+      continue;
+    }
+    // Fatta in anticipo: due sedute dal giorno fisso precedente.
+    var prima = DateTime(giorno.year, giorno.month, giorno.day - 1);
+    for (var i = 0; i < 6; i++) {
+      final altro = scheda.settimana[prima.weekday];
+      if (altro?.sport == impegno.sport && !altro!.facoltativo) {
+        break;
+      }
+      prima = DateTime(prima.year, prima.month, prima.day - 1);
+    }
+    if (date.where((d) => giorniTra(prima, d) >= 0).length >= 2) {
+      continue;
+    }
+    final rifiutato = scheda.recuperoRifiutato;
+    if (rifiutato != null && stessoGiorno(rifiutato, giorno)) {
+      return null;
+    }
+    return (giorno, impegno.sport);
   }
-  final rifiutato = scheda.recuperoRifiutato;
-  if (rifiutato != null && stessoGiorno(rifiutato, previsto)) {
-    return null;
-  }
-  // Fatta quel giorno o dopo.
-  if (diario.any((a) => giorniTra(previsto, a.data) >= 0)) {
-    return null;
-  }
-  // Fatta in anticipo: due sedute da quella prevista prima.
-  final prima = _giornoPrecedente(giorni, previsto);
-  if (diario.where((a) => giorniTra(prima, a.data) >= 0).length >= 2) {
-    return null;
-  }
-  return previsto;
+  return null;
 }
