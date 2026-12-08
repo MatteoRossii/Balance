@@ -65,6 +65,56 @@ class _SchermataSchedaState extends State<SchermataScheda> {
     salvaScheda(schedaAttuale);
   }
 
+  // I giorni della settimana in cui ti alleni (tocca per accendere/spegnere).
+  Widget _cardGiorniSettimana() {
+    const nomi = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+    final scelti = schedaAttuale.giorniAllenamento;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Giorni di allenamento',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                // weekday: 1 = lunedì ... 7 = domenica.
+                for (var g = 1; g <= 7; g++)
+                  FilterChip(
+                    label: Text(nomi[g - 1]),
+                    showCheckmark: false,
+                    selected: scelti.contains(g),
+                    onSelected: (acceso) {
+                      final adesso = DateTime.now();
+                      _aggiornaESalva(() {
+                        schedaAttuale = schedaAttuale.conGiorni(
+                          [
+                            for (final x in scelti)
+                              if (x != g) x,
+                            if (acceso) g,
+                          ],
+                          DateTime(adesso.year, adesso.month, adesso.day),
+                        );
+                      });
+                    },
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   // Apre la finestra per aggiungere un esercizio,
   // o per modificarlo/eliminarlo se passi quello esistente.
   void _apriModuloEsercizio([Esercizio? esistente]) {
@@ -648,6 +698,10 @@ class _SchermataSchedaState extends State<SchermataScheda> {
                         muscoloScarico:
                             uguale ? schedaAttuale.muscoloScarico : null,
                         azzeramenti: schedaAttuale.azzeramenti,
+                        giorniAllenamento: schedaAttuale.giorniAllenamento,
+                        giorniDal: schedaAttuale.giorniDal,
+                        recuperoRifiutato: schedaAttuale.recuperoRifiutato,
+                        allenamentoExtra: schedaAttuale.allenamentoExtra,
                       );
                     });
                     Navigator.pop(context);
@@ -727,6 +781,8 @@ class _SchermataSchedaState extends State<SchermataScheda> {
           scheda: scheda,
           onModifica: _apriModuloProgrammazione,
         ),
+        const SizedBox(height: 16),
+        _cardGiorniSettimana(),
         const SizedBox(height: 16),
 
         // Selettore dei giorni A / B / C.

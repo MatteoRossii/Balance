@@ -168,6 +168,13 @@ class Scheda {
   // Per ogni muscolo: fino a questa data l'indolenzimento non si conta più.
   final Map<String, DateTime> azzeramenti;
 
+  // Giorni della settimana in cui ti alleni (1 = lunedì ... 7 = domenica).
+  // Vuoto = non impostati: ogni giorno è buono.
+  final List<int> giorniAllenamento;
+  final DateTime? giorniDal; // da quando valgono
+  final DateTime? recuperoRifiutato; // la seduta saltata a cui hai detto no
+  final DateTime? allenamentoExtra; // giorno di riposo in cui ti alleni
+
   const Scheda({
     required this.giorni,
     required this.dataInizio,
@@ -176,7 +183,47 @@ class Scheda {
     this.scaricoRifiutato = false,
     this.muscoloScarico,
     this.azzeramenti = const {},
+    this.giorniAllenamento = const [],
+    this.giorniDal,
+    this.recuperoRifiutato,
+    this.allenamentoExtra,
   });
+
+  Scheda conGiorni(List<int> giorni, DateTime dal) {
+    return _copia(giorniAllenamento: giorni, giorniDal: dal);
+  }
+
+  Scheda conRecuperoRifiutato(DateTime saltato) {
+    return _copia(recuperoRifiutato: saltato);
+  }
+
+  // null = annulla l'allenamento nel giorno di riposo.
+  Scheda conAllenamentoExtra(DateTime? giorno) {
+    return _copia(allenamentoExtra: giorno, togliExtra: giorno == null);
+  }
+
+  Scheda _copia({
+    List<int>? giorniAllenamento,
+    DateTime? giorniDal,
+    DateTime? recuperoRifiutato,
+    DateTime? allenamentoExtra,
+    bool togliExtra = false,
+  }) {
+    return Scheda(
+      giorni: giorni,
+      dataInizio: dataInizio,
+      durataSettimane: durataSettimane,
+      inizioScarico: inizioScarico,
+      scaricoRifiutato: scaricoRifiutato,
+      muscoloScarico: muscoloScarico,
+      azzeramenti: azzeramenti,
+      giorniAllenamento: giorniAllenamento ?? this.giorniAllenamento,
+      giorniDal: giorniDal ?? this.giorniDal,
+      recuperoRifiutato: recuperoRifiutato ?? this.recuperoRifiutato,
+      allenamentoExtra:
+          togliExtra ? null : allenamentoExtra ?? this.allenamentoExtra,
+    );
+  }
 
   // Una copia della scheda con lo scarico cambiato (il resto è uguale).
   Scheda conScarico({
@@ -193,6 +240,10 @@ class Scheda {
       scaricoRifiutato: rifiutato,
       muscoloScarico: muscolo,
       azzeramenti: azzeramenti ?? this.azzeramenti,
+      giorniAllenamento: giorniAllenamento,
+      giorniDal: giorniDal,
+      recuperoRifiutato: recuperoRifiutato,
+      allenamentoExtra: allenamentoExtra,
     );
   }
 
@@ -228,6 +279,10 @@ class Scheda {
       'inizioScarico': inizioScarico?.toIso8601String(),
       'scaricoRifiutato': scaricoRifiutato,
       'muscoloScarico': muscoloScarico,
+      'giorniAllenamento': giorniAllenamento,
+      'giorniDal': giorniDal?.toIso8601String(),
+      'recuperoRifiutato': recuperoRifiutato?.toIso8601String(),
+      'allenamentoExtra': allenamentoExtra?.toIso8601String(),
       'azzeramenti': {
         for (final voce in azzeramenti.entries)
           voce.key: voce.value.toIso8601String(),
@@ -244,6 +299,13 @@ class Scheda {
       inizioScarico: DateTime.tryParse(json['inizioScarico'] as String? ?? ''),
       scaricoRifiutato: json['scaricoRifiutato'] as bool? ?? false,
       muscoloScarico: json['muscoloScarico'] as String?,
+      giorniAllenamento:
+          (json['giorniAllenamento'] as List?)?.cast<int>() ?? const [],
+      giorniDal: DateTime.tryParse(json['giorniDal'] as String? ?? ''),
+      recuperoRifiutato:
+          DateTime.tryParse(json['recuperoRifiutato'] as String? ?? ''),
+      allenamentoExtra:
+          DateTime.tryParse(json['allenamentoExtra'] as String? ?? ''),
       azzeramenti: {
         for (final voce in (json['azzeramenti'] as Map? ?? const {}).entries)
           voce.key as String: DateTime.parse(voce.value as String),

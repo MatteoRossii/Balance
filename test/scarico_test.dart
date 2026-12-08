@@ -151,4 +151,34 @@ void main() {
     ).blocchi.first;
     expect([blocco.serie, blocco.ripetizioni, blocco.carico], [2, 10, 75]);
   });
+
+  // Dicembre 2026: lunedì 7, mercoledì 9, venerdì 11.
+  DateTime dic(int g) => DateTime(2026, 12, g);
+  DateTime? saltata(List<int> fatti, int oggi, {DateTime? no}) {
+    var scheda = Scheda(
+      giorni: [],
+      dataInizio: dic(1),
+      durataSettimane: 8,
+    ).conGiorni([1, 3, 5], dic(1));
+    if (no != null) scheda = scheda.conRecuperoRifiutato(no);
+    return sedutaSaltata(
+      scheda,
+      [
+        for (final g in fatti)
+          AllenamentoFatto(data: dic(g), nomeGiorno: 'A', esercizi: const []),
+      ],
+      dic(oggi),
+    );
+  }
+
+  test('mercoledì saltato: giovedì si può recuperare', () {
+    expect(saltata([7], 10), dic(9));
+    expect(saltata([7], 10, no: dic(9)), null);
+  });
+
+  test('niente da recuperare', () {
+    expect(saltata([7, 9], 10), null); // fatto
+    expect(saltata([7, 8], 10), null); // fatto in anticipo
+    expect(saltata([], 10), null); // diario vuoto
+  });
 }

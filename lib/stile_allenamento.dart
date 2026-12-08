@@ -1,0 +1,182 @@
+// ============================================================
+// stile_allenamento.dart – i pezzi grafici delle card di allenamento
+// ============================================================
+
+import 'package:flutter/material.dart';
+
+import 'diario.dart'; // formattaKg
+import 'scheda.dart';
+import 'tema.dart';
+
+// Testata delle card: icona nel cerchio verde chiaro, titolo e sottotitolo.
+class TestataCard extends StatelessWidget {
+  const TestataCard({
+    super.key,
+    required this.icona,
+    required this.titolo,
+    required this.sottotitolo,
+  });
+
+  final IconData icona;
+  final String titolo;
+  final String sottotitolo;
+
+  @override
+  Widget build(BuildContext context) {
+    final testi = Theme.of(context).textTheme;
+
+    return Row(
+      children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(
+            color: coloreVerdeChiaro,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icona, color: coloreAccento, size: 22),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                titolo,
+                style: testi.titleMedium?.copyWith(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                sottotitolo,
+                style: testi.bodyMedium?.copyWith(color: coloreTestoSecondario),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// Il riquadro toccabile di un esercizio:
+//
+//   (1)  Panca piana                  >
+//        4 × 8   70 kg
+//
+// Quando è registrato diventa verde chiaro, con la spunta e i dati fatti.
+class RiquadroEsercizio extends StatelessWidget {
+  const RiquadroEsercizio({
+    super.key,
+    required this.numero,
+    required this.esercizio,
+    required this.fatto,
+    required this.inAumento,
+    required this.onTap,
+  });
+
+  final int numero;
+  final Esercizio esercizio;
+  final EsercizioFatto? fatto; // null = ancora da fare
+  final bool inAumento;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final testi = Theme.of(context).textTheme;
+    final completato = fatto != null;
+    final grigio = testi.bodyMedium?.copyWith(color: coloreTestoSecondario);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      // Material (e non Container): così l'onda del tocco si vede.
+      child: Material(
+        color: completato ? coloreVerdeChiaro : coloreSfondo,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: completato ? coloreAccento : coloreCard,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: completato ? coloreAccento : coloreBordo,
+                    ),
+                  ),
+                  child: completato
+                      ? const Icon(Icons.check, size: 18, color: Colors.white)
+                      : Text(
+                          '$numero',
+                          style: testi.labelLarge?.copyWith(
+                            color: coloreAccentoScuro,
+                          ),
+                        ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        esercizio.nome,
+                        style: testi.titleMedium?.copyWith(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      if (completato)
+                        Text(fatto!.riassunto, style: grigio)
+                      else
+                        for (final blocco in esercizio.blocchi)
+                          Row(
+                            children: [
+                              Text(
+                                '${blocco.serie} × ${blocco.ripetizioni}',
+                                style: grigio,
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                '${formattaKg(blocco.carico)} kg',
+                                style: testi.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              if (inAumento) ...[
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.arrow_upward,
+                                  size: 16,
+                                  color: coloreAccento,
+                                  semanticLabel: 'Aumento di carico suggerito',
+                                ),
+                              ],
+                            ],
+                          ),
+                      if (!completato && esercizio.note.isNotEmpty)
+                        Text(
+                          esercizio.note,
+                          style: grigio?.copyWith(fontStyle: FontStyle.italic),
+                        ),
+                    ],
+                  ),
+                ),
+                if (!completato)
+                  const Icon(Icons.chevron_right, color: coloreTestoSecondario),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

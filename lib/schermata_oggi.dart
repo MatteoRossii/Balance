@@ -8,11 +8,12 @@ import 'package:flutter/material.dart';
 import 'tema.dart';
 import 'check_in.dart';
 import 'archivio.dart';
+import 'card_riposo.dart';
 import 'card_scarico.dart';
-import 'scheda.dart'; // GiornoAllenamento
+import 'scheda.dart';
+import 'stile_allenamento.dart'; // GiornoAllenamento
 import 'schermata_scheda.dart'; // schedaAttuale
 import 'da_fare.dart';
-import 'dettaglio_esercizio.dart';
 import 'diario.dart';
 import 'regole.dart';
 
@@ -715,7 +716,14 @@ class _SchermataOggiState extends State<SchermataOggi> {
         ],
         if (allenamentoOggi != null)
           _CardAllenamentoFatto(allenamento: allenamentoOggi)
-        else
+        // Riposo (a meno che tu non abbia già iniziato a segnare esercizi).
+        else if (giornoDiRiposo(schedaAttuale, DateTime.now()) &&
+            bozzaDiOggi(bozzaOggi, giornoOggi, DateTime.now()) == null)
+          CardRiposo(
+            giorno: giornoOggi,
+            onCambiato: () => setState(() {}),
+          )
+        else ...[
           _CardAllenamento(
             // Durante lo scarico: la copia alleggerita del giorno.
             giorno: !inScarico
@@ -737,6 +745,20 @@ class _SchermataOggiState extends State<SchermataOggi> {
             // Ogni esercizio segnato e il salvataggio finale ridisegnano Oggi.
             onCambiato: () => setState(() {}),
           ),
+          // Tocco sbagliato su un giorno di riposo: si torna indietro.
+          if (schedaAttuale.allenamentoExtra != null &&
+              stessoGiorno(schedaAttuale.allenamentoExtra!, DateTime.now()) &&
+              bozzaDiOggi(bozzaOggi, giornoOggi, DateTime.now()) == null)
+            TextButton(
+              onPressed: () {
+                setState(() {
+                  schedaAttuale = schedaAttuale.conAllenamentoExtra(null);
+                });
+                salvaScheda(schedaAttuale);
+              },
+              child: const Text('Torna al giorno di riposo'),
+            ),
+        ],
         // Lo scarico si può anche decidere da soli.
         if (scarico == StatoScarico.nessuno) ...[
           const SizedBox(height: 8),
@@ -1112,95 +1134,41 @@ class _CardAllenamento extends StatelessWidget {
     ];
     final numeroFatti = giorno.esercizi.length - mancanti.length;
 
-    // Una riga toccabile per esercizio: ancora da fare → il piano e una
-    // freccia; già segnato → i kg e le ripetizioni fatte e una spunta verde.
-    Widget riga(Esercizio esercizio) {
-      final fatto = fattoDi(esercizio);
-      return InkWell(
-        onTap: () => _apriEsercizio(context, esercizio, fatto),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: fatto == null
-                    ? DettaglioEsercizio(
-                        esercizio: esercizio,
-                        inAumento: !alleggeriti.contains(esercizio.nome) &&
-                            kgDaProvare(
-                                  ultimaVolta(elencoDiario, esercizio.nome),
-                                  esercizio,
-                                ) !=
-                                null,
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            esercizio.nome,
-                            style: testi.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            fatto.riassunto,
-                            style: testi.bodyMedium?.copyWith(
-                              color: coloreTestoSecondario,
-                            ),
-                          ),
-                        ],
-                      ),
-              ),
-              const SizedBox(width: 8),
-              fatto == null
-                  ? const Icon(
-                      Icons.chevron_right,
-                      color: coloreTestoSecondario,
-                    )
-                  : const Icon(Icons.check_circle, color: coloreAccento),
-            ],
-          ),
-        ),
-      );
-    }
-
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Allenamento di oggi',
-              style: testi.titleMedium?.copyWith(
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-              ),
+            TestataCard(
+              icona: Icons.fitness_center,
+              titolo: 'Allenamento di oggi',
+              sottotitolo: '${giorno.nome} · ${giorno.tipo}',
             ),
-            const SizedBox(height: 4),
-            // · è il "puntino" di separazione: "Giorno A · Upper".
-            // A destra il contatore, appena ne hai segnato uno.
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${giorno.nome} · ${giorno.tipo}',
-                    style: testi.bodyMedium?.copyWith(
-                      color: coloreTestoSecondario,
+            // Barra di avanzamento con il conteggio.
+            if (giorno.esercizi.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: LinearProgressIndicator(
+                      value: numeroFatti / giorno.esercizi.length,
+                      minHeight: 6,
+                      borderRadius: BorderRadius.circular(3),
+                      backgroundColor: coloreVerdeChiaro,
                     ),
                   ),
-                ),
-                if (numeroFatti > 0)
+                  const SizedBox(width: 12),
                   Text(
-                    '$numeroFatti di ${giorno.esercizi.length} completati',
+                    '$numeroFatti di ${giorno.esercizi.length}',
                     style: testi.bodyMedium?.copyWith(
-                      color: coloreAccento,
+                      color: coloreTestoSecondario,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-              ],
-            ),
+                ],
+              ),
+            ],
             const SizedBox(height: 12),
             // Il consiglio: riquadro verde chiaro, solo se c'è.
             if (consiglio != null) ...[
@@ -1220,11 +1188,23 @@ class _CardAllenamento extends StatelessWidget {
                 'Nessun esercizio. Aggiungili nella sezione Scheda.',
                 style: testi.bodyMedium?.copyWith(color: coloreTestoSecondario),
               ),
-            for (final esercizio in giorno.esercizi) ...[
-              // Linea sottile tra un esercizio e l'altro (non prima del primo).
-              if (esercizio != giorno.esercizi.first) const Divider(),
-              riga(esercizio),
-            ],
+            for (var i = 0; i < giorno.esercizi.length; i++)
+              RiquadroEsercizio(
+                numero: i + 1,
+                esercizio: giorno.esercizi[i],
+                fatto: fattoDi(giorno.esercizi[i]),
+                inAumento: !alleggeriti.contains(giorno.esercizi[i].nome) &&
+                    kgDaProvare(
+                          ultimaVolta(elencoDiario, giorno.esercizi[i].nome),
+                          giorno.esercizi[i],
+                        ) !=
+                        null,
+                onTap: () => _apriEsercizio(
+                  context,
+                  giorno.esercizi[i],
+                  fattoDi(giorno.esercizi[i]),
+                ),
+              ),
             // Il pulsante serve solo se c'è qualcosa da segnare.
             if (giorno.esercizi.isNotEmpty) ...[
               const SizedBox(height: 16),
@@ -1262,36 +1242,13 @@ class _CardAllenamentoFatto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final testi = Theme.of(context).textTheme;
-
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
-        child: Row(
-          children: [
-            const Icon(Icons.check_circle, color: coloreAccento),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Allenamento di oggi completato',
-                    style: testi.titleMedium?.copyWith(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  Text(
-                    allenamento.nomeGiorno,
-                    style: testi.bodyMedium?.copyWith(
-                      color: coloreTestoSecondario,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+        child: TestataCard(
+          icona: Icons.check,
+          titolo: 'Allenamento di oggi completato',
+          sottotitolo: allenamento.nomeGiorno,
         ),
       ),
     );

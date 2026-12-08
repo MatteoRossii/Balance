@@ -235,7 +235,9 @@ Map<String, int> contaIndolenzimento(
   // (data, nome del giorno della scheda, era scarico di tutta la scheda)
   final sedute = [
     for (final fatto in diario) (fatto.data, fatto.nomeGiorno, fatto.diScarico),
-    if (allenamentoDiOggi(diario, oggi) == null && scheda.giorni.isNotEmpty)
+    if (allenamentoDiOggi(diario, oggi) == null &&
+        scheda.giorni.isNotEmpty &&
+        !giornoDiRiposo(scheda, oggi))
       (oggi, giornoDiOggi(scheda, diario).nome, false),
   ];
 
@@ -297,4 +299,56 @@ String? muscoloDaScaricare(
     }
   }
   return null;
+}
+
+// ---------------- Giorni di allenamento e riposo ----------------
+
+// Oggi è di riposo? (Mai, se non hai scelto i giorni o se hai deciso di
+// allenarti lo stesso.)
+bool giornoDiRiposo(Scheda scheda, DateTime oggi) {
+  final extra = scheda.allenamentoExtra;
+  return scheda.giorniAllenamento.isNotEmpty &&
+      !scheda.giorniAllenamento.contains(oggi.weekday) &&
+      !(extra != null && stessoGiorno(extra, oggi));
+}
+
+// L'ultimo giorno di allenamento prima di `data`.
+DateTime _giornoPrecedente(List<int> giorni, DateTime data) {
+  var d = DateTime(data.year, data.month, data.day - 1);
+  while (!giorni.contains(d.weekday)) {
+    d = DateTime(d.year, d.month, d.day - 1);
+  }
+  return d;
+}
+
+// Il giorno in cui hai saltato l'ultima seduta prevista, oppure null.
+DateTime? sedutaSaltata(
+  Scheda scheda,
+  List<AllenamentoFatto> diario,
+  DateTime oggi,
+) {
+  final giorni = scheda.giorniAllenamento;
+  // Chi non ha ancora salvato niente non ha niente da recuperare.
+  if (giorni.isEmpty || diario.isEmpty) {
+    return null;
+  }
+  final previsto = _giornoPrecedente(giorni, oggi);
+  final dal = scheda.giorniDal;
+  if (dal != null && giorniTra(dal, previsto) < 0) {
+    return null; // i giorni non erano ancora impostati
+  }
+  final rifiutato = scheda.recuperoRifiutato;
+  if (rifiutato != null && stessoGiorno(rifiutato, previsto)) {
+    return null;
+  }
+  // Fatta quel giorno o dopo.
+  if (diario.any((a) => giorniTra(previsto, a.data) >= 0)) {
+    return null;
+  }
+  // Fatta in anticipo: due sedute da quella prevista prima.
+  final prima = _giornoPrecedente(giorni, previsto);
+  if (diario.where((a) => giorniTra(prima, a.data) >= 0).length >= 2) {
+    return null;
+  }
+  return previsto;
 }
