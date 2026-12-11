@@ -2,7 +2,7 @@
 
 > **Per Claude:** leggi questo file all'inizio di ogni sessione, insieme a `CLAUDE.md`.
 > Aggiornalo alla fine di ogni sessione (o quando Matteo lo chiede).
-> Ultimo aggiornamento: **11/12/2026**, ultimo commit `e9f0736 oggi: riquadri esami e impegni dal calendario, impegni in grigio ardesia`; **da committare**: riordino del codice (dati.dart, date.dart, card_allenamento.dart, nuovi test) + questo file.
+> Ultimo aggiornamento: **11/12/2026**, ultimo commit `e9f0736 oggi: riquadri esami e impegni dal calendario, impegni in grigio ardesia`; il riordino del codice è già pushato (`100c5d5`); resta da committare solo questo file.
 > Fatto il 7/12: **tastiera iPhone**, **suggerimento di aumento carico**, **6b: catalogo esercizi**. Fatto l'8/12 (da provare su iPhone, codice non spiegato a Matteo): 6c, 6d, settimana per sport, sport a scelta.
 > **Calendario completo l'11/12** (tutti e 5 i passi, provato da Matteo nel browser, vedi Decisioni "Calendario"). Il codice del Calendario **non è stato spiegato riga per riga** (molte parti fatte con "fai tu"). **Prossimo: da scegliere** (vedi §3).
 > Dal 28/11 Matteo ha attivato lo stile **caveman** (risposte asciutte): stesso metodo, meno parole di contorno.
@@ -126,7 +126,7 @@ Il metodo usato finora gli è piaciuto e va mantenuto **identico**:
   - "cosa ho fatto l'ultima volta" si vede **solo** nella finestra "Segna come fatto" (riga grigia) e in Progressi (dettaglio di ogni allenamento);
   - il diario registra cosa è stato fatto **davvero**: `EsercizioFatto` con un `BloccoFatto` per blocco (kg, ripetizioni previste, `List<int>` ripetizioni fatte, una per serie, es. `[6, 5, 4]`) — **fatto il 2/12**;
   - finestra "Segna come fatto": per ogni esercizio nome, riga grigia **"Ultima volta: 62,5 kg · 6-5-4"** (dall'ultimo allenamento nel diario con quell'esercizio; con più blocchi "40 kg · 8-8  +  30 kg · 12"), poi **per ogni blocco** campo **Kg** precompilato dalla scheda e campo unico **Ripetizioni** precompilato col piano ("6-6-6"), da cambiare solo se diverso ("6-5-4") — **fatto il 2/12**; dalla sera del 2/12 la finestra è **una per esercizio** (vedi "Allenamento in tempo reale");
-  - **Progressi**: trend generale (es. grafico dello squat) **e** elenco degli allenamenti fatti, ognuno toccabile per vedere il dettaglio (esercizi, kg, ripetizioni per serie). Quindi il diario ora **si mostra**, ma solo in Progressi;
+  - **Progressi**: trend degli esercizi **e** elenco degli allenamenti fatti con dettaglio. Il diario **si mostra**, ma solo in Progressi (struttura aggiornata l'11/12: vedi "Progressi, struttura");
   - scartati: un campo per ogni serie (troppe caselle su iPhone); diario con le sole ripetizioni del piano (non sapresti cosa hai fatto davvero).
 - **Check-in** (28–29/11):
   - elenco salvato, **uno per giorno**; storico **mai mostrato** all'utente (serve alle regole; in Progressi al massimo un numero tipo "Indolenzimento: 3 giorni di fila");
@@ -154,6 +154,15 @@ Il metodo usato finora gli è piaciuto e va mantenuto **identico**:
   - **Scelte**: griglia del mese scritta **a mano** (~60 righe, niente `table_calendar`: pacchetto in più e rischio con la cache offline); **niente selettore di anno** (bastano le frecce); niente categorie configurabili.
   - **Piano**: (1) `Evento` + salvataggio + backup; (2) griglia del mese; (3) aggiungi/modifica/elimina toccando un giorno; (4) "Prossimi esami" sotto; (5) riquadro in Oggi con le regole sopra. **Tutti fatti l'11/12**, committati e pubblicati. Matteo ha provato il Calendario; **i riquadri in Oggi e il grigio ardesia non sono stati visti da lui prima del push**. Non provato su iPhone (selettore data in italiano, caselle a 320 px).
   - Limiti noti: un esame **passato** si aggiunge solo toccando il giorno nella griglia ("Aggiungi esame" parte da oggi); i giorni con più eventi dello stesso tipo si vedono uguali; niente ora.
+- **Progressi, struttura** (11/12, disegnata con Matteo, **sostituisce** la riga "Progressi" di "Diario e Progressi" e l'elenco di §3; **nessun codice scritto ancora**). Dall'alto:
+  1. **Titolo "Progressi" + icona diario 📖** a destra, cliccabile. Apre una **pagina intera** (non una finestra: la lista cresce) con le **date di tutte le sedute fatte** (palestra e altri sport), raggruppate per settimana; toccando una data si vede il dettaglio (esercizi, kg, ripetizioni per serie; per la corsa km, minuti, note). È l'unico posto dove il diario si elenca.
+  2. **Due riquadri affiancati**: **"Questa settimana"** = sedute fatte / previste (es. 2/4), contano **tutti gli sport** della "mia settimana"; le sedute **facoltative** non fanno salire il totale ma contano se le fai. **"Programmazione"** = settimana X di N (es. 3/6), **solo la palestra** (dalla scheda).
+  3. **Avviso scarico**, **solo quando c'è qualcosa da dire** (se no sparisce, come i riquadri eventi in Oggi): "Fine programmazione tra X settimane" e indolenzimento ("Petto: 2 volte su 4"). Usa le regole che già esistono (`statoScarico`, `contaIndolenzimento`, `ConfigRegole`).
+  4. **Andamento**: menu per scegliere **un esercizio** (quelli della scheda **più** quelli che sono solo nel diario) e **grafico a linea dei kg più alti** usati in ogni seduta; **asse con date vere** (non settimane, che si spostano se cambi la data di inizio). Disegnato **a mano** (`CustomPaint`, niente pacchetti, come la griglia del Calendario). Le sedute di scarico non vanno nella linea (da confermare quando si scrive). Con pochi punti: pallini, non linea.
+  5. **Corsa**: si sceglie una **distanza** (voci ricavate dalle corse registrate) e sotto compare l'elenco **"data · tempo della seduta"** per quella distanza (stile "tempi 5 km"). *Da chiarire quando si parte*: le corse hanno km liberi (5,2 km), quindi o si raggruppa per distanza arrotondata o si offre un elenco di distanze esistenti; proposta: voci = distanze arrotondate (5, 10…) con tolleranza.
+  6. **Backup dei dati** in fondo (com'è oggi) + riga versione.
+  - **Altri sport** (scritti a mano): solo nel diario, per ora.
+  - **Ordine di lavoro**: (P1) titolo + icona + riquadri + avviso scarico; (P2) pagina del diario; (P3) grafico dei kg; (P4) sezione corsa. Matteo deve dire "vai".
 - **Fluidità** (11/12, domanda di Matteo): ogni tanto l'app **scatta scorrendo** su iPhone. Ipotesi, **non misurate**: CanvasKit su Safari è pesante; le tre schermate usano `ListView(children: [...])` (costruisce tutte le card subito; `ListView.builder` ha senso solo in Progressi quando il diario crescerà). Nel codice **non ci sono** `BoxShadow`/`BackdropFilter`/`Opacity`. `skwasm` scartato (poco affidabile su Safari, e c'è la Flutter 3.27.4 fissata). **Da chiedere a Matteo**: in quale pagina scatta, e se succede subito dopo l'apertura (cache che si riempie) o anche dopo. Non toccare niente prima di saperlo.
 
 ### Concetti Dart/Flutter già spiegati
@@ -180,10 +189,10 @@ Verificato su iPhone il 4/12.
 ### ▶ Adesso: completare la sezione Oggi (ordine deciso)
 1. ~~Consiglio (6a)~~, ~~6b~~, ~~6c~~, ~~6d~~, ~~settimana per sport~~, ~~sport a scelta~~ fatti (6c/6d/sport **da provare sull'iPhone**, codice da spiegare a Matteo quando vuole).
 2. ~~**Calendario**~~ **fatto l'11/12** (5 passi, vedi Decisioni "Calendario"), compreso il riquadro eventi in Oggi.
-3. **Prossimo da scegliere con Matteo**: dolore anomalo (§5 di `regole.md`), Progressi (grafici, elenco allenamenti, corse), oppure spiegare a Matteo il codice di 6c/6d/sport/Calendario. Prima: chiedergli di provare sull'iPhone 6c/6d/sport e i riquadri in Oggi.
+3. **Prossimo: Progressi, P1** (titolo + icona diario + riquadri "Questa settimana"/"Programmazione" + avviso scarico), dopo che Matteo dice "vai". Poi, da scegliere: dolore anomalo (§5 di `regole.md`), oppure spiegare a Matteo il codice di 6c/6d/sport/Calendario. Prima: chiedergli di provare sull'iPhone 6c/6d/sport e i riquadri in Oggi.
 
 ### Più avanti
-- **Progressi e scarico** (grafico squat, carico settimanale, **elenco degli allenamenti fatti con dettaglio**, card Scarico: fine programmazione / giorni di indolenzimento di fila).
+- **Progressi**: struttura decisa l'11/12, vedi Decisioni "Progressi, struttura" (P1→P4). Prossimo passo: **P1**.
 - ~~Export/import JSON~~ → **fatto il 4/12** (copia/incolla, vedi Decisioni "Backup dei dati"). Possibili miglioramenti futuri: backup su **file** o con il foglio di condivisione di iOS; ricordare a Matteo di fare il backup ogni tanto.
 - **Numero di versione dell'app** visibile (es. in fondo a Progressi): proposto a Matteo il 2/12 per capire sul telefono se sta usando la versione nuova o quella in cache; non ancora deciso.
 - **Correggere un allenamento già salvato in diario** (finché non premi "Salva allenamento" invece si può): da valutare.
