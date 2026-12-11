@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'archivio.dart'; // salvaEventi
 import 'check_in.dart'; // stessoGiorno
 import 'evento.dart';
+import 'regole.dart'; // giorniTra
 import 'schermata_oggi.dart'; // elencoEventi
 import 'tema.dart';
 
@@ -27,6 +28,15 @@ const _nomiMesi = [
   'Ottobre',
   'Novembre',
   'Dicembre',
+];
+const _nomiGiorni = [
+  'lunedì',
+  'martedì',
+  'mercoledì',
+  'giovedì',
+  'venerdì',
+  'sabato',
+  'domenica',
 ];
 const _lettereGiorni = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
 
@@ -121,10 +131,14 @@ class _SchermataCalendarioState extends State<SchermataCalendario> {
   }
 
   // Finestra per un evento. esistente == null → nuovo; altrimenti si modifica.
-  Future<void> _apriModulo(DateTime giorno, {Evento? esistente}) {
+  Future<void> _apriModulo(
+    DateTime giorno, {
+    Evento? esistente,
+    TipoEvento tipoIniziale = TipoEvento.impegno,
+  }) {
     final chiaveModulo = GlobalKey<FormState>();
     var nome = esistente?.nome ?? '';
-    var tipo = esistente?.tipo ?? TipoEvento.impegno;
+    var tipo = esistente?.tipo ?? tipoIniziale;
 
     return showDialog(
       context: context,
@@ -221,60 +235,66 @@ class _SchermataCalendarioState extends State<SchermataCalendario> {
     );
   }
 
+  // Quadratino di colore (solo per la legenda).
   Widget _punto(Color colore) {
     return Container(
-      width: 6,
-      height: 6,
-      margin: const EdgeInsets.symmetric(horizontal: 1),
-      decoration: BoxDecoration(color: colore, shape: BoxShape.circle),
+      width: 10,
+      height: 10,
+      decoration: BoxDecoration(
+        color: colore,
+        borderRadius: BorderRadius.circular(3),
+      ),
     );
   }
 
-  // Una casella: il numero (cerchiato se è oggi) e sotto i puntini.
-  // giorno == null = casella vuota (prima del giorno 1 o dopo l'ultimo).
+  // Una casella: quadrato con angoli arrotondati. Se il giorno ha un esame o
+  // un impegno, l'intero quadrato si colora (due colori se ha entrambi).
+  // Oggi = bordo verde. giorno == null = casella vuota.
   Widget _cella(DateTime? giorno) {
     if (giorno == null) {
-      return const SizedBox(height: 48);
+      return const SizedBox(height: 44);
     }
     final eOggi = stessoGiorno(giorno, DateTime.now());
     final delGiorno = elencoEventi.where((e) => stessoGiorno(e.data, giorno));
     final haEsame = delGiorno.any((e) => e.tipo == TipoEvento.esame);
     final haImpegno = delGiorno.any((e) => e.tipo == TipoEvento.impegno);
+    final colorato = haEsame || haImpegno;
 
     return InkWell(
+      borderRadius: BorderRadius.circular(10),
       onTap: () => _apriGiorno(giorno),
-      child: SizedBox(
-        height: 48,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 32,
-              height: 32,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border:
-                    eOggi ? Border.all(color: coloreAccento, width: 2) : null,
-              ),
-              child: Text(
-                '${giorno.day}',
-                style: TextStyle(
-                  fontWeight: eOggi ? FontWeight.bold : FontWeight.normal,
-                ),
-              ),
-            ),
-            SizedBox(
-              height: 8,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (haEsame) _punto(colorePromemoriaTesto),
-                  if (haImpegno) _punto(coloreImpegno),
-                ],
-              ),
-            ),
-          ],
+      child: Container(
+        height: 44,
+        margin: const EdgeInsets.all(2),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          color: !colorato
+              ? null
+              : (haEsame ? colorePromemoriaTesto : coloreImpegno),
+          // Entrambi: due metà (esame sopra a sinistra, impegno sotto a destra).
+          gradient: haEsame && haImpegno
+              ? const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    colorePromemoriaTesto,
+                    colorePromemoriaTesto,
+                    coloreImpegno,
+                    coloreImpegno,
+                  ],
+                  stops: [0, 0.5, 0.5, 1],
+                )
+              : null,
+          border: eOggi ? Border.all(color: coloreAccento, width: 2) : null,
+        ),
+        child: Text(
+          '${giorno.day}',
+          style: TextStyle(
+            fontWeight:
+                (eOggi || colorato) ? FontWeight.bold : FontWeight.normal,
+            color: colorato ? Colors.white : null,
+          ),
         ),
       ),
     );
@@ -320,6 +340,143 @@ class _SchermataCalendarioState extends State<SchermataCalendario> {
         ),
       ],
     );
+  }
+
+  // "Aggiungi esame": prima scegli il giorno, poi la finestra del nome
+  // (già su "Esame").
+  Future<void> _aggiungiEsame() async {
+    final oggi = DateTime.now();
+    final giorno = await showDatePicker(
+      context: context,
+      initialDate: oggi,
+      firstDate: DateTime(oggi.year, oggi.month, oggi.day),
+      lastDate: DateTime(oggi.year + 3),
+    );
+    // null = ha annullato il calendario. mounted = la schermata esiste ancora.
+    if (giorno == null || !mounted) return;
+    await _apriModulo(giorno, tipoIniziale: TipoEvento.esame);
+  }
+
+  Widget _cardProssimiEsami(TextTheme testi) {
+    final oggi = DateTime.now();
+    // where = tieni solo gli esami da oggi in poi; sort = dal più vicino;
+    // take(3) = solo i primi tre.
+    final prossimi = elencoEventi
+        .where(
+            (e) => e.tipo == TipoEvento.esame && giorniTra(oggi, e.data) >= 0)
+        .toList()
+      ..sort((a, b) => a.data.compareTo(b.data));
+    final primi = prossimi.take(3).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Prossimi esami',
+          style: testi.titleMedium?.copyWith(
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (primi.isEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(
+                'Nessun esame in programma',
+                style: testi.bodyMedium?.copyWith(color: coloreTestoSecondario),
+              ),
+            ),
+          ),
+        // Una card per ogni esame.
+        for (final e in primi) ...[
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  // Riquadro arancio con il giorno e il mese (come il promemoria).
+                  Container(
+                    width: 52,
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: BoxDecoration(
+                      color: colorePromemoriaSfondo,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          '${e.data.day}',
+                          style: testi.titleLarge?.copyWith(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: colorePromemoriaTesto,
+                          ),
+                        ),
+                        Text(
+                          _nomiMesi[e.data.month - 1]
+                              .substring(0, 3)
+                              .toUpperCase(),
+                          style: testi.bodySmall?.copyWith(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.5,
+                            color: colorePromemoriaTesto,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          e.nome,
+                          style: testi.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          '${_nomiGiorni[e.data.weekday - 1]} ${e.data.day} '
+                          '${_nomiMesi[e.data.month - 1].toLowerCase()} '
+                          '${e.data.year}',
+                          style: testi.bodySmall?.copyWith(
+                            color: coloreTestoSecondario,
+                          ),
+                        ),
+                        Text(
+                          _tra(giorniTra(oggi, e.data)),
+                          style: testi.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: colorePromemoriaTesto,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (e != primi.last) const SizedBox(height: 12),
+        ],
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: _aggiungiEsame,
+          icon: const Icon(Icons.add),
+          label: const Text('Aggiungi esame'),
+        ),
+      ],
+    );
+  }
+
+  String _tra(int giorni) {
+    if (giorni == 0) return 'oggi';
+    if (giorni == 1) return 'domani';
+    return 'tra $giorni giorni';
   }
 
   @override
@@ -399,6 +556,8 @@ class _SchermataCalendarioState extends State<SchermataCalendario> {
             ),
           ),
         ),
+        const SizedBox(height: 16),
+        _cardProssimiEsami(testi),
       ],
     );
   }
