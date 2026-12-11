@@ -12,32 +12,10 @@ import 'archivio.dart'; // salvaEventi
 import 'check_in.dart'; // stessoGiorno
 import 'evento.dart';
 import 'regole.dart'; // giorniTra
-import 'schermata_oggi.dart'; // elencoEventi
 import 'tema.dart';
+import 'dati.dart';
+import 'date.dart';
 
-const _nomiMesi = [
-  'Gennaio',
-  'Febbraio',
-  'Marzo',
-  'Aprile',
-  'Maggio',
-  'Giugno',
-  'Luglio',
-  'Agosto',
-  'Settembre',
-  'Ottobre',
-  'Novembre',
-  'Dicembre',
-];
-const _nomiGiorni = [
-  'lunedì',
-  'martedì',
-  'mercoledì',
-  'giovedì',
-  'venerdì',
-  'sabato',
-  'domenica',
-];
 const _lettereGiorni = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
 
 class SchermataCalendario extends StatefulWidget {
@@ -77,7 +55,7 @@ class _SchermataCalendarioState extends State<SchermataCalendario> {
             ];
             return AlertDialog(
               title: Text(
-                '${giorno.day} ${_nomiMesi[giorno.month - 1]} ${giorno.year}',
+                '${giorno.day} ${nomiMesi[giorno.month - 1]} ${giorno.year}',
               ),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -415,7 +393,7 @@ class _SchermataCalendarioState extends State<SchermataCalendario> {
                           ),
                         ),
                         Text(
-                          _nomiMesi[e.data.month - 1]
+                          nomiMesi[e.data.month - 1]
                               .substring(0, 3)
                               .toUpperCase(),
                           style: testi.bodySmall?.copyWith(
@@ -440,8 +418,8 @@ class _SchermataCalendarioState extends State<SchermataCalendario> {
                           ),
                         ),
                         Text(
-                          '${_nomiGiorni[e.data.weekday - 1]} ${e.data.day} '
-                          '${_nomiMesi[e.data.month - 1].toLowerCase()} '
+                          '${nomiGiorni[e.data.weekday - 1]} ${e.data.day} '
+                          '${nomiMesi[e.data.month - 1]} '
                           '${e.data.year}',
                           style: testi.bodySmall?.copyWith(
                             color: coloreTestoSecondario,
@@ -509,7 +487,7 @@ class _SchermataCalendarioState extends State<SchermataCalendario> {
                     ),
                     Expanded(
                       child: Text(
-                        '${_nomiMesi[_mese.month - 1]} ${_mese.year}',
+                        '${conMaiuscola(nomiMesi[_mese.month - 1])} ${_mese.year}',
                         textAlign: TextAlign.center,
                         style: testi.titleMedium?.copyWith(
                           fontSize: 17,

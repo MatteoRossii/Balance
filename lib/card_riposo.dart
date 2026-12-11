@@ -9,11 +9,10 @@ import 'archivio.dart';
 import 'diario.dart';
 import 'regole.dart';
 import 'scheda.dart';
-import 'schermata_oggi.dart'; // elencoDiario, elencoSedute
-import 'schermata_scheda.dart'; // schedaAttuale
 import 'settimana.dart';
 import 'stile_allenamento.dart';
 import 'tema.dart';
+import 'dati.dart';
 
 const _giorni = [
   'Lunedì',

@@ -21,6 +21,7 @@ import 'schermata_progressi.dart';
 // Lettura della scheda salvata sul telefono.
 import 'archivio.dart';
 import 'da_fare.dart';
+import 'dati.dart';
 
 // --- 1. AVVIO -------------------------------------------------
 // Flutter parte sempre da main(). runApp() mette MyApp sullo schermo.

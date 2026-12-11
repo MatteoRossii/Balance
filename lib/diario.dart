@@ -282,3 +282,28 @@ BozzaAllenamento? bozzaDiOggi(
   }
   return bozza;
 }
+
+// L'esercizio della scheda dopo che l'hai fatto: ogni blocco prende i kg
+// fatti SOLO se sono maggiori, mai meno. Serie e ripetizioni non cambiano.
+// Se non l'hai fatto (null) o i blocchi sono cambiati, resta com'è.
+Esercizio conKgSaliti(Esercizio vecchio, EsercizioFatto? fatto) {
+  if (fatto == null || fatto.blocchi.length != vecchio.blocchi.length) {
+    return vecchio;
+  }
+  return Esercizio(
+    nome: vecchio.nome,
+    note: vecchio.note,
+    muscoli: vecchio.muscoli,
+    multiarticolare: vecchio.multiarticolare,
+    blocchi: [
+      for (var j = 0; j < vecchio.blocchi.length; j++)
+        BloccoSerie(
+          serie: vecchio.blocchi[j].serie,
+          ripetizioni: vecchio.blocchi[j].ripetizioni,
+          carico: fatto.blocchi[j].carico > vecchio.blocchi[j].carico
+              ? fatto.blocchi[j].carico
+              : vecchio.blocchi[j].carico,
+        ),
+    ],
+  );
+}

@@ -10,11 +10,10 @@ import 'package:flutter/services.dart'; // Clipboard: gli "appunti" del telefono
 
 import 'archivio.dart';
 import 'backup.dart';
-import 'schermata_oggi.dart'; // elencoCheckIn, elencoDaFare, elencoDiario, bozzaOggi
-import 'schermata_scheda.dart'; // schedaAttuale
 import 'spazio_sicuro.dart';
 import 'tema.dart';
 import 'versione.dart';
+import 'dati.dart';
 
 class SchermataProgressi extends StatelessWidget {
   const SchermataProgressi({super.key});

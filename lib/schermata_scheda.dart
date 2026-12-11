@@ -15,6 +15,7 @@ import 'diario.dart'; // formattaKg
 import 'scheda.dart';
 import 'settimana.dart';
 import 'tema.dart';
+import 'dati.dart';
 
 // Scrive una data come "3/11/2026". Una sola funzione usata sia nella
 // card sia nella finestra: per cambiare formato basta cambiarla qui.
@@ -33,11 +34,6 @@ class _BloccoInModifica {
 }
 
 // --- 1. LA SCHEDA -------------------------------------------
-// La scheda attuale, quella mostrata e modificata sullo schermo.
-// Parte vuota; all'avvio main() la sostituisce con quella salvata
-// sul telefono (se c'è). È `var` perché quando cambi data o durata
-// la sostituiamo con una scheda nuova (i campi di Scheda sono final).
-var schedaAttuale = schedaVuota();
 
 // --- 2. SCHERMATA ---------------------------------------------
 // StatefulWidget: la schermata deve ricordare quale giorno (A/B/C)

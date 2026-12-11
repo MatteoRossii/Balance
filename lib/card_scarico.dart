@@ -8,8 +8,8 @@ import 'package:flutter/material.dart';
 import 'archivio.dart';
 import 'regole.dart';
 import 'scheda.dart';
-import 'schermata_scheda.dart'; // schedaAttuale
 import 'tema.dart';
+import 'dati.dart';
 
 DateTime _oggi() {
   final adesso = DateTime.now();
