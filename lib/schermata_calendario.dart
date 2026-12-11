@@ -3,7 +3,7 @@
 //
 // In alto la griglia del mese (frecce per cambiare mese e anno, oggi
 // cerchiato, un puntino colorato sui giorni con eventi). Esami = arancio,
-// impegni = azzurro.
+// impegni = grigio ardesia.
 // ============================================================
 
 import 'package:flutter/material.dart';

@@ -18,6 +18,7 @@ import 'da_fare.dart';
 import 'diario.dart';
 import 'regole.dart';
 import 'evento.dart';
+import 'regole_eventi.dart';
 
 // Nomi in italiano. DateTime.weekday va da 1 (lunedì) a 7 (domenica),
 // DateTime.month da 1 (gennaio) a 12: le liste partono da 0, quindi -1.
@@ -365,6 +366,34 @@ class _SchermataOggiState extends State<SchermataOggi> {
 
   // Costruisce la card "Da fare". È un metodo che RESTITUISCE un widget:
   // così il build resta più corto e leggibile.
+  // Un esame (arancio) o un impegno (grigio ardesia) da ricordare oggi.
+  Widget _riquadroEvento(Evento e, TextTheme testi) {
+    final esame = e.tipo == TipoEvento.esame;
+    final colore = esame ? colorePromemoriaTesto : coloreImpegno;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: esame ? colorePromemoriaSfondo : coloreImpegnoSfondo,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Icon(esame ? Icons.school : Icons.event, color: colore),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              testoPromemoria(e, DateTime.now()),
+              style: testi.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colore,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _cardDaFare(TextTheme testi) {
     return Card(
       child: Padding(
@@ -720,6 +749,12 @@ class _SchermataOggiState extends State<SchermataOggi> {
             ),
           ),
         const SizedBox(height: 16),
+        // ---- ESAMI E IMPEGNI (se non c'è niente, il riquadro non c'è) ----
+        for (final e in eventiDaMostrare(elencoEventi, DateTime.now())) ...[
+          _riquadroEvento(e, testi),
+          const SizedBox(height: 16),
+        ],
+
         _cardDaFare(testi),
         const SizedBox(height: 16),
         // Oggi già fatto → card "✓ fatto"; altrimenti il giorno che tocca
