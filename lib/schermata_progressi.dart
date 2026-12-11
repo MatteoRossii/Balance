@@ -28,6 +28,7 @@ class SchermataProgressi extends StatelessWidget {
       diario: elencoDiario,
       bozza: bozzaOggi,
       corse: elencoSedute,
+      eventi: elencoEventi,
     );
   }
 
@@ -209,6 +210,8 @@ class SchermataProgressi extends StatelessWidget {
     bozzaOggi = dati.bozza;
     elencoSedute = [...dati.corse];
     await salvaSedute(elencoSedute);
+    elencoEventi = [...dati.eventi];
+    await salvaEventi(elencoEventi);
 
     await salvaScheda(schedaAttuale);
     await salvaCheckIn(elencoCheckIn);

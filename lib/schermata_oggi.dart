@@ -17,6 +17,7 @@ import 'schermata_scheda.dart'; // schedaAttuale
 import 'da_fare.dart';
 import 'diario.dart';
 import 'regole.dart';
+import 'evento.dart';
 
 // Nomi in italiano. DateTime.weekday va da 1 (lunedì) a 7 (domenica),
 // DateTime.month da 1 (gennaio) a 12: le liste partono da 0, quindi -1.
@@ -72,6 +73,8 @@ List<AllenamentoFatto> elencoDiario = [];
 BozzaAllenamento? bozzaOggi;
 // Le corse registrate.
 List<SedutaFatta> elencoSedute = [];
+// Esami e impegni del Calendario. main() li carica all'avvio.
+List<Evento> elencoEventi = [];
 
 // StatefulWidget: la schermata deve ricordare le scelte del check-in.
 class SchermataOggi extends StatefulWidget {

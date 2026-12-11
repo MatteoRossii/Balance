@@ -26,6 +26,9 @@ const coloreVerdeChiaro = Color(0xFFE3F2EE); // voce selezionata, evidenziazioni
 // Promemoria esami: non sono nel tema, si usano direttamente nel widget.
 const colorePromemoriaSfondo = Color(0xFFFDF3E1);
 const colorePromemoriaTesto = Color(0xFF8A5300);
+// Impegni (visite, appuntamenti) nel Calendario: azzurro, per distinguerli
+// dagli esami (arancio).
+const coloreImpegno = Color(0xFF2F6FA8);
 
 // --- 2. TEMA --------------------------------------------------
 // Passato a MaterialApp in main.dart (theme: temaBalance).

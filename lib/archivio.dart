@@ -16,6 +16,7 @@ import 'settimana.dart';
 import 'check_in.dart';
 import 'da_fare.dart';
 import 'diario.dart';
+import 'evento.dart';
 
 // L'etichetta sotto cui salviamo la scheda nell'"armadietto".
 const _chiaveScheda = 'scheda';
@@ -203,5 +204,34 @@ Future<void> salvaSedute(List<SedutaFatta> elenco) async {
   await archivio.setString(
     _chiaveCorse,
     jsonEncode([for (final corsa in elenco) corsa.toJson()]),
+  );
+}
+
+// ---- EVENTI (Calendario) ----
+const _chiaveEventi = 'eventi';
+
+// Legge gli eventi. Lista vuota se non c'è niente o se è rovinata.
+Future<List<Evento>> caricaEventi() async {
+  final archivio = await SharedPreferences.getInstance();
+  final testo = archivio.getString(_chiaveEventi);
+  if (testo == null) {
+    return [];
+  }
+  try {
+    return [
+      for (final mappa in jsonDecode(testo) as List)
+        Evento.fromJson(mappa as Map<String, dynamic>),
+    ];
+  } catch (errore) {
+    return [];
+  }
+}
+
+// Salva tutti gli eventi.
+Future<void> salvaEventi(List<Evento> elenco) async {
+  final archivio = await SharedPreferences.getInstance();
+  await archivio.setString(
+    _chiaveEventi,
+    jsonEncode([for (final evento in elenco) evento.toJson()]),
   );
 }
