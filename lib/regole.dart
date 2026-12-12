@@ -389,3 +389,24 @@ GiornoAllenamento giornoScelto(
   }
   return null;
 }
+
+// "Questa settimana": sedute fatte da lunedì a oggi (ogni sport) e
+// previste (giorni della settimana tipo, senza i facoltativi).
+(int, int) seduteDellaSettimana(
+  Scheda scheda,
+  List<AllenamentoFatto> diario,
+  List<SedutaFatta> sedute,
+  DateTime oggi,
+) {
+  // weekday: 1 = lunedì ... 7 = domenica.
+  final lunedi = DateTime(oggi.year, oggi.month, oggi.day - (oggi.weekday - 1));
+  final date = [
+    for (final allenamento in diario) allenamento.data,
+    for (final seduta in sedute) seduta.data,
+  ];
+  final fatte = date
+      .where((d) => giorniTra(lunedi, d) >= 0 && giorniTra(d, oggi) >= 0)
+      .length;
+  final previste = scheda.settimana.values.where((i) => !i.facoltativo).length;
+  return (fatte, previste);
+}

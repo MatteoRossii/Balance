@@ -1,0 +1,33 @@
+import 'package:balance/diario.dart';
+import 'package:balance/regole.dart';
+import 'package:balance/scheda.dart';
+import 'package:balance/settimana.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('conta da lunedì a oggi, i facoltativi non sono previsti', () {
+    final scheda = Scheda(
+      giorni: [],
+      dataInizio: DateTime(2026, 12, 1),
+      durataSettimane: 8,
+      settimana: {
+        1: Impegno(Sport.palestra),
+        5: Impegno(Sport.corsa, facoltativo: true),
+      },
+    );
+    final diario = [
+      // domenica 6: settimana scorsa, non conta
+      AllenamentoFatto(
+          data: DateTime(2026, 12, 6), nomeGiorno: 'A', esercizi: []),
+      // lunedì 7: conta
+      AllenamentoFatto(
+          data: DateTime(2026, 12, 7), nomeGiorno: 'B', esercizi: []),
+    ];
+    final sedute = [SedutaFatta(data: DateTime(2026, 12, 11), minuti: 30)];
+
+    final risultato =
+        seduteDellaSettimana(scheda, diario, sedute, DateTime(2026, 12, 12));
+
+    expect(risultato, (2, 1));
+  });
+}

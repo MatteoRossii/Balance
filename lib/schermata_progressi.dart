@@ -1,8 +1,8 @@
 // ============================================================
 // schermata_progressi.dart – sezione "Progressi" della barra in basso
 //
-// Per ora contiene solo la card "Backup dei dati". Grafici e andamento
-// dei carichi arriveranno dopo, sopra questa card.
+// Titolo, riquadri della settimana e della programmazione e, in fondo, il backup dei dati. Grafici e
+// andamento dei carichi arriveranno sopra il backup.
 // ============================================================
 
 import 'package:flutter/material.dart';
@@ -14,6 +14,8 @@ import 'spazio_sicuro.dart';
 import 'tema.dart';
 import 'versione.dart';
 import 'dati.dart';
+import 'regole.dart'; // seduteDellaSettimana
+import 'settimana.dart'; // Sport
 
 class SchermataProgressi extends StatelessWidget {
   const SchermataProgressi({super.key});
@@ -224,25 +226,87 @@ class SchermataProgressi extends StatelessWidget {
     }
   }
 
+  // Un riquadro: etichetta, numero grande, unità.
+  Widget _riquadro(
+    TextTheme testi,
+    String etichetta,
+    String valore,
+    String unita,
+  ) {
+    final grigio = testi.bodySmall?.copyWith(color: coloreTestoSecondario);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(etichetta, style: grigio),
+            const SizedBox(height: 4),
+            Text(
+              valore,
+              style: testi.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            Text(unita, style: grigio),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final testi = Theme.of(context).textTheme;
+    final (fatte, previste) = seduteDellaSettimana(
+        schedaAttuale, elencoDiario, elencoSedute, DateTime.now());
+    final haScheda = schedaAttuale.sport.contains(Sport.palestra) &&
+        schedaAttuale.giorni.any((giorno) => giorno.esercizi.isNotEmpty);
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // Titolo pagina: 28 grassetto (CLAUDE.md, "Grafica").
-        Text(
-          'Progressi',
-          style: testi.headlineMedium?.copyWith(
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-          ),
+        // Titolo a sinistra, icona del diario a destra.
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Progressi',
+                style: testi.headlineMedium?.copyWith(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            const IconButton(
+              onPressed: null, // si accende in P2, con la pagina del diario
+              tooltip: 'Diario degli allenamenti',
+              icon: Icon(Icons.menu_book_outlined),
+            ),
+          ],
         ),
-        const SizedBox(height: 4),
-        Text(
-          'Grafici e andamento dei carichi saranno disponibili a breve.',
-          style: testi.bodyMedium?.copyWith(color: coloreTestoSecondario),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: _riquadro(
+                testi,
+                'Questa settimana',
+                previste == 0 ? '$fatte' : '$fatte/$previste',
+                'allenamenti fatti',
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: _riquadro(
+                testi,
+                'Programmazione',
+                haScheda
+                    ? '${schedaAttuale.settimanaCorrente.clamp(1, schedaAttuale.durataSettimane)}'
+                        '/${schedaAttuale.durataSettimane}'
+                    : '0',
+                'settimane',
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 16),
 
