@@ -464,7 +464,7 @@ class _SchermataOggiState extends State<SchermataOggi> {
       children: [
         // Data di oggi, piccola e grigia, sopra il titolo.
         Text(
-          dataEstesa(DateTime.now()),
+          conMaiuscola(dataEstesa(DateTime.now())),
           style: testi.bodyLarge?.copyWith(color: coloreTestoSecondario),
         ),
         const SizedBox(height: 4),
