@@ -30,4 +30,15 @@ void main() {
 
     expect(risultato, (2, 1));
   });
+  test('avviso scarico: niente a inizio scheda, poi ultima settimana', () {
+    final scheda = Scheda(
+      giorni: [],
+      dataInizio: DateTime(2026, 12, 1),
+      durataSettimane: 8,
+    );
+
+    expect(avvisiScarico(scheda, [], [], DateTime(2026, 12, 12)), isEmpty);
+    expect(avvisiScarico(scheda, [], [], DateTime(2027, 1, 20)),
+        ['Ultima settimana di programmazione']);
+  });
 }

@@ -410,3 +410,38 @@ GiornoAllenamento giornoScelto(
   final previste = scheda.settimana.values.where((i) => !i.facoltativo).length;
   return (fatte, previste);
 }
+
+// Avvisi sullo scarico per Progressi. Lista vuota = niente da dire.
+List<String> avvisiScarico(
+  Scheda scheda,
+  List<CheckIn> checkIn,
+  List<AllenamentoFatto> diario,
+  DateTime oggi, [
+  ConfigRegole config = const ConfigRegole(),
+]) {
+  final stato = statoScarico(scheda, oggi, config);
+  if (stato == StatoScarico.attivo) {
+    return ['Settimana di scarico in corso'];
+  }
+
+  final avvisi = <String>[];
+  final mancano =
+      scheda.durataSettimane * 7 - giorniTra(scheda.dataInizio, oggi);
+  if (stato == StatoScarico.daProporre) {
+    avvisi.add('Programmazione completata: scarico consigliato');
+  } else if (mancano > 0 && mancano <= 7) {
+    avvisi.add('Ultima settimana di programmazione');
+  } else if (mancano > 7 && mancano <= 14) {
+    avvisi.add('Penultima settimana di programmazione');
+  }
+
+  final conteggi = contaIndolenzimento(scheda, checkIn, diario, oggi);
+  for (final voce in conteggi.entries) {
+    if (voce.value >= 2) {
+      final volte = min(voce.value, config.sogliaIndolenzimento);
+      avvisi.add('${voce.key}: indolenzito $volte volte su '
+          '${config.sogliaIndolenzimento}');
+    }
+  }
+  return avvisi;
+}
