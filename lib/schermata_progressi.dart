@@ -260,6 +260,16 @@ class SchermataProgressi extends StatelessWidget {
         schedaAttuale, elencoDiario, elencoSedute, DateTime.now());
     final haScheda = schedaAttuale.sport.contains(Sport.palestra) &&
         schedaAttuale.giorni.any((giorno) => giorno.esercizi.isNotEmpty);
+    final avvisi = haScheda
+        ? avvisiScarico(
+            schedaAttuale, elencoCheckIn, elencoDiario, DateTime.now())
+        : [
+            ('Nessuna scheda di palestra con esercizi', ''),
+            (
+              'Giorni di indolenzimento di fila ',
+              '0/${const ConfigRegole().sogliaIndolenzimento}',
+            ),
+          ];
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -307,6 +317,49 @@ class SchermataProgressi extends StatelessWidget {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 16),
+        Card(
+          color: coloreVerdeChiaro,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Scarico',
+                  style: testi.titleMedium?.copyWith(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                for (final (testo, grassetto) in avvisi) ...[
+                  const SizedBox(height: 8),
+                  Text.rich(
+                    TextSpan(
+                      text: testo,
+                      children: [
+                        TextSpan(
+                          text: grassetto,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                    style: testi.bodyMedium,
+                  ),
+                ],
+                const SizedBox(height: 12),
+                // Legenda.
+                Text(
+                  'Quando uno dei due scatta, Balance calcola la settimana '
+                  'di scarico della tua scheda.',
+                  style: testi.bodySmall?.copyWith(
+                    color: coloreTestoSecondario,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
         const SizedBox(height: 16),
 

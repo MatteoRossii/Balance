@@ -411,8 +411,10 @@ GiornoAllenamento giornoScelto(
   return (fatte, previste);
 }
 
-// Avvisi sullo scarico per Progressi. Lista vuota = niente da dire.
-List<String> avvisiScarico(
+// Le righe della card "Scarico" in Progressi: quanto manca allo scarico di
+// fine scheda e i giorni di indolenzimento di fila.
+// Ogni riga è (testo, parte da mettere in grassetto).
+List<(String, String)> avvisiScarico(
   Scheda scheda,
   List<CheckIn> checkIn,
   List<AllenamentoFatto> diario,
@@ -420,28 +422,36 @@ List<String> avvisiScarico(
   ConfigRegole config = const ConfigRegole(),
 ]) {
   final stato = statoScarico(scheda, oggi, config);
-  if (stato == StatoScarico.attivo) {
-    return ['Settimana di scarico in corso'];
-  }
-
-  final avvisi = <String>[];
   final mancano =
       scheda.durataSettimane * 7 - giorniTra(scheda.dataInizio, oggi);
-  if (stato == StatoScarico.daProporre) {
-    avvisi.add('Programmazione completata: scarico consigliato');
-  } else if (mancano > 0 && mancano <= 7) {
-    avvisi.add('Ultima settimana di programmazione');
-  } else if (mancano > 7 && mancano <= 14) {
-    avvisi.add('Penultima settimana di programmazione');
-  }
+  final settimane = (mancano + 6) ~/ 7; // arrotondate per eccesso
+  final righe = <(String, String)>[
+    if (stato == StatoScarico.attivo)
+      ('Settimana di scarico in corso', '')
+    else if (stato == StatoScarico.daProporre)
+      ('Programmazione completata: scarico consigliato', '')
+    else if (stato == StatoScarico.concluso)
+      ('Scarico completato', '')
+    else if (mancano <= 0)
+      ('Programmazione completata', '')
+    else
+      (
+        'Scarico di fine scheda ',
+        'tra ${settimane == 1 ? '1 settimana' : '$settimane settimane'}',
+      ),
+  ];
 
+  const testo = 'Giorni di indolenzimento di fila';
+  final soglia = config.sogliaIndolenzimento;
   final conteggi = contaIndolenzimento(scheda, checkIn, diario, oggi);
   for (final voce in conteggi.entries) {
-    if (voce.value >= 2) {
-      final volte = min(voce.value, config.sogliaIndolenzimento);
-      avvisi.add('${voce.key}: indolenzito $volte volte su '
-          '${config.sogliaIndolenzimento}');
+    if (voce.value > 0) {
+      righe
+          .add(('$testo (${voce.key}) ', '${min(voce.value, soglia)}/$soglia'));
     }
   }
-  return avvisi;
+  if (righe.length == 1) {
+    righe.add(('$testo ', '0/$soglia'));
+  }
+  return righe;
 }
