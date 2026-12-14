@@ -5,7 +5,7 @@
 // uno sport: una voce in Sport e la sua finestra di registrazione.
 // ============================================================
 
-import 'diario.dart'; // formattaKg
+import 'package:balance/features/oggi/diario.dart'; // formattaKg
 
 // Uno sport: Palestra e Corsa sono pronti, gli altri li scrivi tu.
 class Sport {

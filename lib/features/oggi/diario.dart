@@ -3,7 +3,7 @@
 // ============================================================
 
 import 'check_in.dart'; // stessoGiorno
-import 'scheda.dart'; // Scheda, GiornoAllenamento
+import 'package:balance/features/scheda/scheda.dart'; // Scheda, GiornoAllenamento
 
 // Un blocco di serie come l'hai fatto DAVVERO: kg e ripetizioni di ogni serie.
 class BloccoFatto {

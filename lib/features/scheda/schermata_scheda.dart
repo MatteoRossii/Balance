@@ -8,14 +8,14 @@
 
 import 'package:flutter/material.dart';
 
-import 'archivio.dart';
+import 'package:balance/comune/archivio.dart';
 import 'catalogo.dart';
 import 'dettaglio_esercizio.dart';
-import 'diario.dart'; // formattaKg
+import 'package:balance/features/oggi/diario.dart'; // formattaKg
 import 'scheda.dart';
 import 'settimana.dart';
-import 'tema.dart';
-import 'dati.dart';
+import 'package:balance/comune/tema.dart';
+import 'package:balance/comune/dati.dart';
 
 // Scrive una data come "3/11/2026". Una sola funzione usata sia nella
 // card sia nella finestra: per cambiare formato basta cambiarla qui.

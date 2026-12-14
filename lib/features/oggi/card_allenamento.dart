@@ -5,13 +5,13 @@
 
 import 'package:flutter/material.dart';
 
-import 'tema.dart';
-import 'archivio.dart';
-import 'scheda.dart';
+import 'package:balance/comune/tema.dart';
+import 'package:balance/comune/archivio.dart';
+import 'package:balance/features/scheda/scheda.dart';
 import 'stile_allenamento.dart'; // GiornoAllenamento
 import 'diario.dart';
 import 'regole.dart';
-import 'dati.dart';
+import 'package:balance/comune/dati.dart';
 
 // Card "Allenamento di oggi": il giorno da fare, con esercizi e carichi
 // attuali presi dalla scheda. Tocchi un esercizio quando l'hai finito e

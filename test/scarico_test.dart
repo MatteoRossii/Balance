@@ -1,8 +1,8 @@
-import 'package:balance/check_in.dart';
-import 'package:balance/diario.dart';
-import 'package:balance/regole.dart';
-import 'package:balance/scheda.dart';
-import 'package:balance/settimana.dart';
+import 'package:balance/features/oggi/check_in.dart';
+import 'package:balance/features/oggi/diario.dart';
+import 'package:balance/features/oggi/regole.dart';
+import 'package:balance/features/scheda/scheda.dart';
+import 'package:balance/features/scheda/settimana.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Crea un esercizio con un blocco, fa lo scarico, restituisce il blocco.

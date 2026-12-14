@@ -12,9 +12,9 @@
 
 import 'package:flutter/material.dart';
 
-import 'diario.dart'; // formattaKg
+import 'package:balance/features/oggi/diario.dart'; // formattaKg
 import 'scheda.dart'; // Esercizio
-import 'tema.dart';
+import 'package:balance/comune/tema.dart';
 
 class DettaglioEsercizio extends StatelessWidget {
   const DettaglioEsercizio({

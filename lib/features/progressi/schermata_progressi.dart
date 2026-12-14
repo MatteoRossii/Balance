@@ -8,14 +8,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'; // Clipboard: gli "appunti" del telefono
 
-import 'archivio.dart';
+import 'package:balance/comune/archivio.dart';
 import 'backup.dart';
-import 'spazio_sicuro.dart';
-import 'tema.dart';
-import 'versione.dart';
-import 'dati.dart';
-import 'regole.dart'; // seduteDellaSettimana
-import 'settimana.dart'; // Sport
+import 'package:balance/comune/spazio_sicuro.dart';
+import 'package:balance/comune/tema.dart';
+import 'package:balance/comune/versione.dart';
+import 'package:balance/comune/dati.dart';
+import 'package:balance/features/oggi/regole.dart'; // seduteDellaSettimana
+import 'package:balance/features/scheda/settimana.dart'; // Sport
 
 class SchermataProgressi extends StatelessWidget {
   const SchermataProgressi({super.key});

@@ -1,7 +1,7 @@
-import 'package:balance/diario.dart';
-import 'package:balance/regole.dart';
-import 'package:balance/scheda.dart';
-import 'package:balance/settimana.dart';
+import 'package:balance/features/oggi/diario.dart';
+import 'package:balance/features/oggi/regole.dart';
+import 'package:balance/features/scheda/scheda.dart';
+import 'package:balance/features/scheda/settimana.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

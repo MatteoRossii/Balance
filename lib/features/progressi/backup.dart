@@ -13,12 +13,12 @@
 
 import 'dart:convert';
 
-import 'check_in.dart';
-import 'da_fare.dart';
-import 'diario.dart';
-import 'scheda.dart';
-import 'settimana.dart';
-import 'evento.dart';
+import 'package:balance/features/oggi/check_in.dart';
+import 'package:balance/features/oggi/da_fare.dart';
+import 'package:balance/features/oggi/diario.dart';
+import 'package:balance/features/scheda/scheda.dart';
+import 'package:balance/features/scheda/settimana.dart';
+import 'package:balance/features/calendario/evento.dart';
 
 // Il nome con cui il testo si riconosce come backup di Balance.
 const _nomeApp = 'balance';

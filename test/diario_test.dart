@@ -1,5 +1,5 @@
-import 'package:balance/diario.dart';
-import 'package:balance/scheda.dart';
+import 'package:balance/features/oggi/diario.dart';
+import 'package:balance/features/scheda/scheda.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Esercizio piano(List<double> kg) => Esercizio(

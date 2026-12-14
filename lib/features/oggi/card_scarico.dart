@@ -5,11 +5,11 @@
 
 import 'package:flutter/material.dart';
 
-import 'archivio.dart';
+import 'package:balance/comune/archivio.dart';
 import 'regole.dart';
-import 'scheda.dart';
-import 'tema.dart';
-import 'dati.dart';
+import 'package:balance/features/scheda/scheda.dart';
+import 'package:balance/comune/tema.dart';
+import 'package:balance/comune/dati.dart';
 
 DateTime _oggi() {
   final adesso = DateTime.now();

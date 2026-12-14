@@ -5,22 +5,22 @@
 import 'package:flutter/cupertino.dart'; // interruttore No/Sì stile iPhone
 import 'package:flutter/material.dart';
 
-import 'tema.dart';
+import 'package:balance/comune/tema.dart';
 import 'check_in.dart';
-import 'archivio.dart';
+import 'package:balance/comune/archivio.dart';
 import 'card_riposo.dart';
 import 'card_allenamento.dart';
 import 'card_scarico.dart';
-import 'scheda.dart';
-import 'settimana.dart';
+import 'package:balance/features/scheda/scheda.dart';
+import 'package:balance/features/scheda/settimana.dart';
 import 'stile_allenamento.dart'; // GiornoAllenamento
 import 'da_fare.dart';
 import 'diario.dart';
 import 'regole.dart';
-import 'evento.dart';
-import 'regole_eventi.dart';
-import 'dati.dart';
-import 'date.dart';
+import 'package:balance/features/calendario/evento.dart';
+import 'package:balance/features/calendario/regole_eventi.dart';
+import 'package:balance/comune/dati.dart';
+import 'package:balance/comune/date.dart';
 
 // Livello di energia (scala del check-in): posizione 0 = voto 1 ... 4 = voto 5.
 const _nomiSensazioni = [

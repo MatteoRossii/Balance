@@ -12,16 +12,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 // Importa i colori e lo stile (card, pulsanti, barra) da lib/tema.dart.
-import 'tema.dart';
-import 'spazio_sicuro.dart';
-import 'schermata_scheda.dart';
-import 'schermata_oggi.dart';
-import 'schermata_calendario.dart';
-import 'schermata_progressi.dart';
+import 'package:balance/comune/tema.dart';
+import 'package:balance/comune/spazio_sicuro.dart';
+import 'package:balance/features/scheda/schermata_scheda.dart';
+import 'package:balance/features/oggi/schermata_oggi.dart';
+import 'package:balance/features/calendario/schermata_calendario.dart';
+import 'package:balance/features/progressi/schermata_progressi.dart';
 // Lettura della scheda salvata sul telefono.
-import 'archivio.dart';
-import 'da_fare.dart';
-import 'dati.dart';
+import 'package:balance/comune/archivio.dart';
+import 'package:balance/features/oggi/da_fare.dart';
+import 'package:balance/comune/dati.dart';
 
 // --- 1. AVVIO -------------------------------------------------
 // Flutter parte sempre da main(). runApp() mette MyApp sullo schermo.

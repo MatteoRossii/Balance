@@ -1,10 +1,10 @@
 import 'dart:convert';
 
-import 'package:balance/archivio.dart';
-import 'package:balance/backup.dart';
-import 'package:balance/check_in.dart';
-import 'package:balance/da_fare.dart';
-import 'package:balance/evento.dart';
+import 'package:balance/comune/archivio.dart';
+import 'package:balance/features/progressi/backup.dart';
+import 'package:balance/features/oggi/check_in.dart';
+import 'package:balance/features/oggi/da_fare.dart';
+import 'package:balance/features/calendario/evento.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

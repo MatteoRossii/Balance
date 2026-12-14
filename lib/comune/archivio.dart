@@ -11,12 +11,12 @@ import 'dart:convert'; // jsonEncode / jsonDecode: mappa ⇄ testo JSON
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'scheda.dart';
-import 'settimana.dart';
-import 'check_in.dart';
-import 'da_fare.dart';
-import 'diario.dart';
-import 'evento.dart';
+import 'package:balance/features/scheda/scheda.dart';
+import 'package:balance/features/scheda/settimana.dart';
+import 'package:balance/features/oggi/check_in.dart';
+import 'package:balance/features/oggi/da_fare.dart';
+import 'package:balance/features/oggi/diario.dart';
+import 'package:balance/features/calendario/evento.dart';
 
 // L'etichetta sotto cui salviamo la scheda nell'"armadietto".
 const _chiaveScheda = 'scheda';

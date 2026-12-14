@@ -5,7 +5,7 @@
 // ============================================================
 
 import 'evento.dart';
-import 'regole.dart'; // giorniTra
+import 'package:balance/features/oggi/regole.dart'; // giorniTra
 
 // Quanti giorni prima si avvisa di un esame.
 const giorniAvvisoEsame = 7;

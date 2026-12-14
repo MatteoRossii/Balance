@@ -8,13 +8,13 @@
 
 import 'package:flutter/material.dart';
 
-import 'archivio.dart'; // salvaEventi
-import 'check_in.dart'; // stessoGiorno
+import 'package:balance/comune/archivio.dart'; // salvaEventi
+import 'package:balance/features/oggi/check_in.dart'; // stessoGiorno
 import 'evento.dart';
-import 'regole.dart'; // giorniTra
-import 'tema.dart';
-import 'dati.dart';
-import 'date.dart';
+import 'package:balance/features/oggi/regole.dart'; // giorniTra
+import 'package:balance/comune/tema.dart';
+import 'package:balance/comune/dati.dart';
+import 'package:balance/comune/date.dart';
 
 const _lettereGiorni = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
 

@@ -5,8 +5,8 @@
 import 'package:flutter/material.dart';
 
 import 'diario.dart'; // formattaKg
-import 'scheda.dart';
-import 'tema.dart';
+import 'package:balance/features/scheda/scheda.dart';
+import 'package:balance/comune/tema.dart';
 
 // Testata delle card: icona nel cerchio verde chiaro, titolo e sottotitolo.
 class TestataCard extends StatelessWidget {

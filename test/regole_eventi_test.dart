@@ -1,5 +1,5 @@
-import 'package:balance/evento.dart';
-import 'package:balance/regole_eventi.dart';
+import 'package:balance/features/calendario/evento.dart';
+import 'package:balance/features/calendario/regole_eventi.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

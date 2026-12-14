@@ -10,8 +10,8 @@ import 'dart:math';
 
 import 'check_in.dart';
 import 'diario.dart';
-import 'scheda.dart';
-import 'settimana.dart';
+import 'package:balance/features/scheda/scheda.dart';
+import 'package:balance/features/scheda/settimana.dart';
 
 // Tutti i valori che si possono cambiare, in un posto solo (regole.md §7).
 // Per cambiare una soglia si modifica il numero qui sotto, non le regole.
