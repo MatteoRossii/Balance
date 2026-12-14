@@ -41,6 +41,12 @@ dependencies:
   # Salvataggio sul dispositivo (sul web usa il localStorage del browser).
   # Pacchetto ufficiale del team di Flutter, gratuito.
   shared_preferences: ^2.5.3
+  # Database SQLite (tabelle in lib/comune/database.dart). Sul web usa anche
+  # web/sqlite3.wasm (sqlite3 2.9.4) e web/drift_worker.js (drift 2.28.2):
+  # se aggiorni i pacchetti, vanno riscaricati nella stessa versione.
+  # shared_preferences resta solo per copiare i dati vecchi.
+  drift: ^2.28.2
+  drift_flutter: ^0.2.7
 
 dev_dependencies:
   flutter_test:
@@ -52,6 +58,8 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^5.0.0
+  drift_dev: ^2.28.0
+  build_runner: ^2.4.15
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

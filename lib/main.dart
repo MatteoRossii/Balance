@@ -18,8 +18,9 @@ import 'package:balance/features/scheda/schermata_scheda.dart';
 import 'package:balance/features/oggi/schermata_oggi.dart';
 import 'package:balance/features/calendario/schermata_calendario.dart';
 import 'package:balance/features/progressi/schermata_progressi.dart';
-// Lettura della scheda salvata sul telefono.
+// Lettura dei dati salvati sul telefono.
 import 'package:balance/comune/archivio.dart';
+import 'package:balance/comune/vecchi_dati.dart';
 import 'package:balance/features/oggi/da_fare.dart';
 import 'package:balance/comune/dati.dart';
 
@@ -28,29 +29,52 @@ import 'package:balance/comune/dati.dart';
 // async: prima di mostrare l'app ASPETTIAMO (await) di leggere
 // la scheda salvata sul telefono.
 Future<void> main() async {
-  // Serve prima di usare shared_preferences, quando runApp non è
+  // Serve prima di aprire il database, quando runApp non è
   // ancora stato chiamato: "prepara Flutter".
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Se c'è una scheda salvata, diventa la scheda attuale;
-  // altrimenti (prima apertura) resta quella vuota.
-  final salvata = await caricaScheda();
-  if (salvata != null) {
-    schedaAttuale = salvata;
-  }
+  // Se il database non si apre ci si ferma qui: partire con dati vuoti
+  // rischierebbe di sovrascrivere quelli veri.
+  try {
+    // Solo la prima volta: porta in SQLite i dati salvati prima.
+    await copiaDatiVecchi();
+
+    // Se c'è una scheda salvata, diventa la scheda attuale;
+    // altrimenti (prima apertura) resta quella vuota.
+    final salvata = await caricaScheda();
+    if (salvata != null) {
+      schedaAttuale = salvata;
+    }
 
 // Anche l'elenco dei check-in (lista vuota se non ce ne sono).
-  elencoCheckIn = await caricaCheckIn();
+    elencoCheckIn = await caricaCheckIn();
 // La lista "Da fare", senza le voci spuntate prima di oggi.
-  elencoDiario = await caricaDiario();
-  // La bozza dell'allenamento in corso (se ne avevi iniziato uno).
-  bozzaOggi = await caricaBozza();
-  elencoSedute = await caricaSedute();
-  elencoEventi = await caricaEventi();
-  elencoDaFare = await caricaDaFare();
-  elencoDaFare.removeWhere(
-    (attivita) => !daMostrare(attivita, DateTime.now()),
-  );
+    elencoDiario = await caricaDiario();
+    // La bozza dell'allenamento in corso (se ne avevi iniziato uno).
+    bozzaOggi = await caricaBozza();
+    elencoSedute = await caricaSedute();
+    elencoEventi = await caricaEventi();
+    elencoDaFare = await caricaDaFare();
+    elencoDaFare.removeWhere(
+      (attivita) => !daMostrare(attivita, DateTime.now()),
+    );
+  } catch (errore) {
+    runApp(MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              'Non riesco ad aprire i tuoi dati. Chiudi e riapri Balance.'
+              '\n\n$errore',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      ),
+    ));
+    return;
+  }
   runApp(const MyApp());
 }
 
