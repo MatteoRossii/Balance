@@ -52,6 +52,13 @@
       (document.body || document.documentElement).appendChild(prova);
       var valore = parseFloat(getComputedStyle(prova).paddingBottom) || 0;
       prova.parentNode.removeChild(prova);
+      // Riserva: sull'iPhone installato (Home) la lettura può dare 0 anche
+      // con la barretta. shortcut: iPhone con schermo alto >= 780 pt hanno la
+      // barretta (34), l'SE e gli 8 no; da rivedere se escono iPhone senza.
+      if (valore === 0 && window.navigator.standalone === true &&
+          Math.max(screen.width, screen.height) >= 780) {
+        valore = 34;
+      }
       if (valore > window.balanceInsetBassoLetto) {
         window.balanceInsetBassoLetto = valore;
       }
