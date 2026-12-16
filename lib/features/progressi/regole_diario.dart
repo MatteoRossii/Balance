@@ -1,5 +1,7 @@
 import 'package:balance/features/oggi/diario.dart'; // AllenamentoFatto
+import 'package:balance/features/oggi/regole.dart'; // giorniTra
 import 'package:balance/features/scheda/settimana.dart'; // SedutaFatta
+import 'dart:math'; // max
 
 // Tutte le sedute, dalla più recente, raggruppate per settimana.
 // La chiave è il lunedì; ogni voce è (data, seduta).
@@ -21,4 +23,73 @@ Map<DateTime, List<(DateTime, Object)>> sedutePerSettimana(
     settimane.putIfAbsent(lunedi, () => []).add(voce);
   }
   return settimane;
+}
+
+// I dati del grafico: per ogni seduta di un esercizio, la data, i kg più
+// alti e se era di scarico. Dalla più vecchia.
+List<(DateTime, double, bool)> andamentoKg(
+  List<AllenamentoFatto> diario,
+  String nome,
+) {
+  final punti = <(DateTime, double, bool)>[
+    for (final allenamento in diario)
+      for (final esercizio in allenamento.esercizi)
+        if (esercizio.nome == nome)
+          (
+            allenamento.data,
+            esercizio.blocchi.map((b) => b.carico).fold(0.0, max),
+            esercizio.diScarico,
+          ),
+  ];
+  punti.sort((a, b) => a.$1.compareTo(b.$1));
+  return punti;
+}
+
+// Le barre del grafico: una per settimana da `inizio` (posizione 0 = S1), con
+// i kg più alti e se erano di scarico. null = settimana senza quell'esercizio.
+// I punti precedenti a `inizio` (programmazioni vecchie) non contano.
+List<(double, bool)?> barreSettimanali(
+  List<(DateTime, double, bool)> punti,
+  DateTime inizio,
+) {
+  final barre = <(double, bool)?>[];
+  for (final (data, kg, scarico) in punti) {
+    final giorni = giorniTra(inizio, data);
+    if (giorni < 0) continue;
+    final settimana = giorni ~/ 7;
+    while (barre.length <= settimana) {
+      barre.add(null);
+    }
+    final migliore = barre[settimana];
+    // A parità di kg vince la seduta normale su quella di scarico.
+    if (migliore == null ||
+        kg > migliore.$1 ||
+        (kg == migliore.$1 && !scarico)) {
+      barre[settimana] = (kg, scarico);
+    }
+  }
+  return barre;
+}
+
+// Il record di un esercizio su TUTTO il diario: il peso più alto sollevato
+// per almeno una ripetizione; a parità di kg, più ripetizioni (e a parità di
+// tutto, la prima volta). null = mai fatto.
+(double, int, DateTime)? recordEsercizio(
+  List<AllenamentoFatto> diario,
+  String nome,
+) {
+  final alzate = <(double, int, DateTime)>[
+    for (final allenamento in diario)
+      for (final esercizio in allenamento.esercizi)
+        if (esercizio.nome == nome)
+          for (final blocco in esercizio.blocchi)
+            for (final rip in blocco.ripetizioniFatte)
+              if (rip > 0) (blocco.carico, rip, allenamento.data),
+  ];
+  if (alzate.isEmpty) return null;
+  return alzate.reduce((a, b) {
+    if (b.$1 != a.$1) return b.$1 > a.$1 ? b : a;
+    if (b.$2 != a.$2) return b.$2 > a.$2 ? b : a;
+    return b.$3.isBefore(a.$3) ? b : a;
+  });
 }

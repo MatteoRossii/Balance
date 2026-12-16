@@ -11,6 +11,7 @@ import 'package:flutter/services.dart'; // Clipboard: gli "appunti" del telefono
 import 'package:balance/comune/archivio.dart';
 import 'backup.dart';
 import 'pagina_diario.dart';
+import 'card_andamento.dart';
 import 'package:balance/comune/spazio_sicuro.dart';
 import 'package:balance/comune/tema.dart';
 import 'package:balance/comune/versione.dart';
@@ -365,6 +366,8 @@ class SchermataProgressi extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(height: 16),
+        const CardAndamento(),
         const SizedBox(height: 16),
 
         // ---- BACKUP ----

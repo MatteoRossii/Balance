@@ -22,4 +22,66 @@ void main() {
     expect(settimane[DateTime(2026, 12, 7)]!.map((v) => v.$1.day), [13]);
     expect(sedutePerSettimana([], []), isEmpty);
   });
+
+  test('andamento: kg più alti, dalla più vecchia, scarico segnato', () {
+    AllenamentoFatto seduta(int giorno, List<double> kg, bool scarico) =>
+        AllenamentoFatto(
+          data: DateTime(2026, 12, giorno),
+          nomeGiorno: 'A',
+          esercizi: [
+            EsercizioFatto(nome: 'Panca', diScarico: scarico, blocchi: [
+              for (final k in kg)
+                BloccoFatto(
+                    carico: k,
+                    ripetizioniPreviste: 8,
+                    ripetizioniFatte: const [8]),
+            ]),
+          ],
+        );
+    final diario = [
+      seduta(16, [50], true),
+      seduta(9, [60, 40], false),
+    ];
+
+    expect(andamentoKg(diario, 'Panca'), [
+      (DateTime(2026, 12, 9), 60.0, false),
+      (DateTime(2026, 12, 16), 50.0, true),
+    ]);
+    expect(andamentoKg(diario, 'Squat'), isEmpty);
+  });
+
+  test('barre: una per settimana dall\'inizio, con i buchi', () {
+    final barre = barreSettimanali([
+      (DateTime(2026, 11, 30), 90.0, false), // programmazione precedente
+      (DateTime(2026, 12, 2), 60.0, false),
+      (DateTime(2026, 12, 8), 62.5, false), // ultimo giorno di S1
+      (DateTime(2026, 12, 23), 50.0, true), // S4
+    ], DateTime(2026, 12, 2));
+
+    expect(barre, [(62.5, false), null, null, (50.0, true)]);
+    expect(barreSettimanali([], DateTime(2026, 12, 2)), isEmpty);
+  });
+
+  test('record: più kg, poi più ripetizioni; zero ripetizioni non conta', () {
+    AllenamentoFatto seduta(int giorno, double kg, List<int> rip) =>
+        AllenamentoFatto(
+          data: DateTime(2026, 11, giorno),
+          nomeGiorno: 'A',
+          esercizi: [
+            EsercizioFatto(nome: 'Panca', blocchi: [
+              BloccoFatto(
+                  carico: kg, ripetizioniPreviste: 5, ripetizioniFatte: rip),
+            ]),
+          ],
+        );
+    final diario = [
+      seduta(2, 80, [2]),
+      seduta(9, 80, [3, 1]),
+      seduta(16, 90, [0]), // tentativo fallito
+      seduta(23, 80, [3]), // uguale: resta la prima volta
+    ];
+
+    expect(recordEsercizio(diario, 'Panca'), (80.0, 3, DateTime(2026, 11, 9)));
+    expect(recordEsercizio(diario, 'Squat'), isNull);
+  });
 }

@@ -38,6 +38,13 @@ const catalogo = [
   VoceCatalogo('Floor press', ['Petto', 'Tricipiti'], multiarticolare: true),
   VoceCatalogo('Squeeze press', ['Petto', 'Tricipiti'], multiarticolare: true),
   VoceCatalogo('Pullover con manubrio', ['Petto', 'Schiena']),
+  VoceCatalogo('Panca piana al multipower', ['Petto', 'Tricipiti'],
+      multiarticolare: true),
+  VoceCatalogo(
+      'Panca inclinata al multipower', ['Petto', 'Spalle', 'Tricipiti'],
+      multiarticolare: true),
+  VoceCatalogo('Panca declinata al multipower', ['Petto', 'Tricipiti'],
+      multiarticolare: true),
   // --- Schiena ---
   VoceCatalogo('Trazioni prone', ['Schiena', 'Bicipiti'],
       multiarticolare: true),
@@ -60,6 +67,9 @@ const catalogo = [
   VoceCatalogo('Rack pull', ['Schiena', 'Glutei', 'Femorali'],
       multiarticolare: true),
   VoceCatalogo('Kelso shrug', ['Schiena']),
+  VoceCatalogo('Rematore al multipower', ['Schiena', 'Bicipiti'],
+      multiarticolare: true),
+  VoceCatalogo('Shrug al multipower', ['Schiena']),
   // --- Spalle ---
   VoceCatalogo('Military press', ['Spalle', 'Tricipiti'],
       multiarticolare: true),
@@ -79,6 +89,10 @@ const catalogo = [
       multiarticolare: true),
   VoceCatalogo('Alzate laterali ai cavi', ['Spalle']),
   VoceCatalogo('Alzate a Y', ['Spalle']),
+  VoceCatalogo('Lento avanti al multipower', ['Spalle', 'Tricipiti'],
+      multiarticolare: true),
+  VoceCatalogo('Tirate al mento al multipower', ['Spalle'],
+      multiarticolare: true),
   // --- Braccia ---
   VoceCatalogo('Curl con bilanciere', ['Bicipiti']),
   VoceCatalogo('Curl con manubri', ['Bicipiti']),
@@ -98,6 +112,8 @@ const catalogo = [
   VoceCatalogo('Curl su panca inclinata', ['Bicipiti']),
   VoceCatalogo('Drag curl', ['Bicipiti']),
   VoceCatalogo('Zottman curl', ['Bicipiti']),
+  VoceCatalogo('Panca presa stretta al multipower', ['Tricipiti', 'Petto'],
+      multiarticolare: true),
   // --- Gambe e glutei ---
   VoceCatalogo('Squat con bilanciere', ['Quadricipiti', 'Glutei'],
       multiarticolare: true),
@@ -130,6 +146,20 @@ const catalogo = [
   VoceCatalogo('Glute ham raise', ['Femorali', 'Glutei'],
       multiarticolare: true),
   VoceCatalogo('Glute kickback ai cavi', ['Glutei']),
+  VoceCatalogo('Squat al multipower', ['Quadricipiti', 'Glutei'],
+      multiarticolare: true),
+  VoceCatalogo('Front squat al multipower', ['Quadricipiti', 'Glutei'],
+      multiarticolare: true),
+  VoceCatalogo('Affondi al multipower', ['Quadricipiti', 'Glutei'],
+      multiarticolare: true),
+  VoceCatalogo(
+      'Bulgarian split squat al multipower', ['Quadricipiti', 'Glutei'],
+      multiarticolare: true),
+  VoceCatalogo('Stacco rumeno al multipower', ['Femorali', 'Glutei'],
+      multiarticolare: true),
+  VoceCatalogo('Hip thrust al multipower', ['Glutei'], multiarticolare: true),
+  VoceCatalogo('Good morning al multipower', ['Femorali', 'Glutei'],
+      multiarticolare: true),
   // --- Polpacci e addome ---
   VoceCatalogo('Calf raise in piedi', ['Polpacci']),
   VoceCatalogo('Calf raise seduto', ['Polpacci']),
@@ -140,6 +170,7 @@ const catalogo = [
   VoceCatalogo('Ab wheel', ['Addome']),
   VoceCatalogo('Dragon flag', ['Addome']),
   VoceCatalogo('Pallof press', ['Addome']),
+  VoceCatalogo('Calf raise al multipower', ['Polpacci']),
 ];
 
 // L'esercizio del catalogo con esattamente questo nome (maiuscole e spazi
