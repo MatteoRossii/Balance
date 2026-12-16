@@ -185,7 +185,7 @@ class _NavigazioneState extends State<Navigazione> {
           // Le 4 voci. DOVE OPERARE: per cambiare icone o nomi delle sezioni.
           // Se ne aggiungi o togli una, aggiorna anche `_titoli` sopra.
           destinations: const [
-            NavigationDestination(icon: Icon(Icons.today), label: 'Oggi'),
+            NavigationDestination(icon: Icon(Icons.wb_sunny), label: 'Oggi'),
             NavigationDestination(
                 icon: Icon(Icons.fitness_center), label: 'Scheda'),
             NavigationDestination(
