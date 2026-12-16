@@ -10,6 +10,7 @@ import 'package:flutter/services.dart'; // Clipboard: gli "appunti" del telefono
 
 import 'package:balance/comune/archivio.dart';
 import 'backup.dart';
+import 'pagina_diario.dart';
 import 'package:balance/comune/spazio_sicuro.dart';
 import 'package:balance/comune/tema.dart';
 import 'package:balance/comune/versione.dart';
@@ -286,10 +287,13 @@ class SchermataProgressi extends StatelessWidget {
                 ),
               ),
             ),
-            const IconButton(
-              onPressed: null, // si accende in P2, con la pagina del diario
+            IconButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const PaginaDiario()),
+              ),
               tooltip: 'Diario degli allenamenti',
-              icon: Icon(Icons.menu_book_outlined),
+              icon: const Icon(Icons.menu_book_outlined),
             ),
           ],
         ),
