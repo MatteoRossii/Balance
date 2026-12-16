@@ -78,6 +78,7 @@ class CardAllenamento extends StatelessWidget {
                 ).join('-'),
         ),
     ];
+    final controllerNote = TextEditingController(text: precedente?.note ?? '');
     final ultima = ultimaVolta(elencoDiario, esercizio.nome);
     final inScarico = alleggeriti.contains(esercizio.nome);
     final daProvare = inScarico ? null : kgDaProvare(ultima, esercizio);
@@ -158,6 +159,15 @@ class CardAllenamento extends StatelessWidget {
                   ],
                 ),
               ],
+              TextField(
+                controller: controllerNote,
+                textCapitalization: TextCapitalization.sentences,
+                minLines: 1,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Note di oggi (facoltative)',
+                ),
+              ),
               const SizedBox(height: 8),
               if (!inScarico)
                 CheckboxListTile(
@@ -232,6 +242,7 @@ class CardAllenamento extends StatelessWidget {
                     blocchi: blocchiFatti,
                     aumenta: aumenta,
                     diScarico: inScarico,
+                    note: controllerNote.text.trim(),
                   ),
                 );
                 salvaBozza(bozzaOggi!);

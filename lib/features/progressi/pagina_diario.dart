@@ -19,6 +19,48 @@ class PaginaDiario extends StatelessWidget {
     return '${Sport.daId(altra.sport).nome} · ${altra.riassunto}';
   }
 
+// Toccando una card: cosa hai fatto quel giorno.
+  void _apriDettaglio(BuildContext context, DateTime data, Object seduta) {
+    showDialog(
+      context: context,
+      builder: (contextFinestra) => AlertDialog(
+        title: Text(conMaiuscola(dataEstesa(data))),
+        scrollable: true,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_descrizione(seduta)),
+            if (seduta is AllenamentoFatto)
+              for (final esercizio in seduta.esercizi) ...[
+                const SizedBox(height: 12),
+                Text(
+                  esercizio.nome,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                Text(esercizio.riassunto),
+                if (esercizio.note.isNotEmpty)
+                  Text(
+                    esercizio.note,
+                    style: const TextStyle(fontStyle: FontStyle.italic),
+                  ),
+              ],
+            if (seduta is SedutaFatta && seduta.note.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(seduta.note),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(contextFinestra),
+            child: const Text('Chiudi'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final testi = Theme.of(context).textTheme;
@@ -46,6 +88,8 @@ class PaginaDiario extends StatelessWidget {
                         child: ListTile(
                           title: Text(conMaiuscola(dataEstesa(voce.$1))),
                           subtitle: Text(_descrizione(voce.$2)),
+                          onTap: () =>
+                              _apriDettaglio(context, voce.$1, voce.$2),
                         ),
                       ),
                     ),

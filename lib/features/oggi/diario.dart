@@ -48,11 +48,15 @@ class EsercizioFatto {
   // true = fatto alleggerito (scarico).
   final bool diScarico;
 
+  // Nota di quel giorno ("dolore alla spalla"): '' = nessuna.
+  final String note;
+
   const EsercizioFatto({
     required this.nome,
     required this.blocchi,
     this.aumenta = false,
     this.diScarico = false,
+    this.note = '',
   });
 
   // Riassunto in una riga: "40 kg · 8-8  +  30 kg · 12".
@@ -69,6 +73,7 @@ class EsercizioFatto {
       'blocchi': [for (final blocco in blocchi) blocco.toJson()],
       'aumenta': aumenta,
       'diScarico': diScarico,
+      'note': note,
     };
   }
 
@@ -89,6 +94,7 @@ class EsercizioFatto {
       // I dati salvati prima non hanno questa voce: vale "no".
       aumenta: json['aumenta'] as bool? ?? false,
       diScarico: json['diScarico'] as bool? ?? false,
+      note: json['note'] as String? ?? '',
     );
   }
 }

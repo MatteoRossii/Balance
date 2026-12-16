@@ -183,6 +183,7 @@ Future<List<AllenamentoFatto>> _caricaAllenamenti({required bool bozza}) async {
                 nome: e.nome,
                 aumenta: e.aumenta,
                 diScarico: e.diScarico,
+                note: e.note,
                 blocchi: [
                   for (final b in blocchi)
                     if (b.esercizio == e.id)
@@ -221,6 +222,7 @@ Future<void> _salvaAllenamenti(
                   nome: e.nome,
                   aumenta: e.aumenta,
                   diScarico: e.diScarico,
+                  note: Value(e.note),
                 ),
               );
           for (final b in e.blocchi) {

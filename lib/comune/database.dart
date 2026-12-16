@@ -118,6 +118,8 @@ class EserciziFatti extends Table {
   TextColumn get nome => text()();
   BoolColumn get aumenta => boolean()();
   BoolColumn get diScarico => boolean()();
+  // Aggiunta con la versione 2.
+  TextColumn get note => text().withDefault(const Constant(''))();
 }
 
 @DataClassName('RigaBloccoFatto')
@@ -193,10 +195,14 @@ class Database extends _$Database {
   Database(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+        // Database già sul telefono: aggiunge solo quello che manca.
+        onUpgrade: (m, da, a) async {
+          if (da < 2) await m.addColumn(eserciziFatti, eserciziFatti.note);
+        },
         // Senza questo SQLite ignora gli "onDelete: cascade".
         beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
       );

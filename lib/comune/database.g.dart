@@ -2304,9 +2304,16 @@ class $EserciziFattiTable extends EserciziFatti
       requiredDuringInsert: true,
       defaultConstraints:
           GeneratedColumn.constraintIsAlways('CHECK ("di_scarico" IN (0, 1))'));
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+      'note', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
   @override
   List<GeneratedColumn> get $columns =>
-      [id, allenamento, nome, aumenta, diScarico];
+      [id, allenamento, nome, aumenta, diScarico, note];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2346,6 +2353,10 @@ class $EserciziFattiTable extends EserciziFatti
     } else if (isInserting) {
       context.missing(_diScaricoMeta);
     }
+    if (data.containsKey('note')) {
+      context.handle(
+          _noteMeta, note.isAcceptableOrUnknown(data['note']!, _noteMeta));
+    }
     return context;
   }
 
@@ -2365,6 +2376,8 @@ class $EserciziFattiTable extends EserciziFatti
           .read(DriftSqlType.bool, data['${effectivePrefix}aumenta'])!,
       diScarico: attachedDatabase.typeMapping
           .read(DriftSqlType.bool, data['${effectivePrefix}di_scarico'])!,
+      note: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}note'])!,
     );
   }
 
@@ -2381,12 +2394,14 @@ class RigaEsercizioFatto extends DataClass
   final String nome;
   final bool aumenta;
   final bool diScarico;
+  final String note;
   const RigaEsercizioFatto(
       {required this.id,
       required this.allenamento,
       required this.nome,
       required this.aumenta,
-      required this.diScarico});
+      required this.diScarico,
+      required this.note});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -2395,6 +2410,7 @@ class RigaEsercizioFatto extends DataClass
     map['nome'] = Variable<String>(nome);
     map['aumenta'] = Variable<bool>(aumenta);
     map['di_scarico'] = Variable<bool>(diScarico);
+    map['note'] = Variable<String>(note);
     return map;
   }
 
@@ -2405,6 +2421,7 @@ class RigaEsercizioFatto extends DataClass
       nome: Value(nome),
       aumenta: Value(aumenta),
       diScarico: Value(diScarico),
+      note: Value(note),
     );
   }
 
@@ -2417,6 +2434,7 @@ class RigaEsercizioFatto extends DataClass
       nome: serializer.fromJson<String>(json['nome']),
       aumenta: serializer.fromJson<bool>(json['aumenta']),
       diScarico: serializer.fromJson<bool>(json['diScarico']),
+      note: serializer.fromJson<String>(json['note']),
     );
   }
   @override
@@ -2428,6 +2446,7 @@ class RigaEsercizioFatto extends DataClass
       'nome': serializer.toJson<String>(nome),
       'aumenta': serializer.toJson<bool>(aumenta),
       'diScarico': serializer.toJson<bool>(diScarico),
+      'note': serializer.toJson<String>(note),
     };
   }
 
@@ -2436,13 +2455,15 @@ class RigaEsercizioFatto extends DataClass
           int? allenamento,
           String? nome,
           bool? aumenta,
-          bool? diScarico}) =>
+          bool? diScarico,
+          String? note}) =>
       RigaEsercizioFatto(
         id: id ?? this.id,
         allenamento: allenamento ?? this.allenamento,
         nome: nome ?? this.nome,
         aumenta: aumenta ?? this.aumenta,
         diScarico: diScarico ?? this.diScarico,
+        note: note ?? this.note,
       );
   RigaEsercizioFatto copyWithCompanion(EserciziFattiCompanion data) {
     return RigaEsercizioFatto(
@@ -2452,6 +2473,7 @@ class RigaEsercizioFatto extends DataClass
       nome: data.nome.present ? data.nome.value : this.nome,
       aumenta: data.aumenta.present ? data.aumenta.value : this.aumenta,
       diScarico: data.diScarico.present ? data.diScarico.value : this.diScarico,
+      note: data.note.present ? data.note.value : this.note,
     );
   }
 
@@ -2462,13 +2484,15 @@ class RigaEsercizioFatto extends DataClass
           ..write('allenamento: $allenamento, ')
           ..write('nome: $nome, ')
           ..write('aumenta: $aumenta, ')
-          ..write('diScarico: $diScarico')
+          ..write('diScarico: $diScarico, ')
+          ..write('note: $note')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, allenamento, nome, aumenta, diScarico);
+  int get hashCode =>
+      Object.hash(id, allenamento, nome, aumenta, diScarico, note);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2477,7 +2501,8 @@ class RigaEsercizioFatto extends DataClass
           other.allenamento == this.allenamento &&
           other.nome == this.nome &&
           other.aumenta == this.aumenta &&
-          other.diScarico == this.diScarico);
+          other.diScarico == this.diScarico &&
+          other.note == this.note);
 }
 
 class EserciziFattiCompanion extends UpdateCompanion<RigaEsercizioFatto> {
@@ -2486,12 +2511,14 @@ class EserciziFattiCompanion extends UpdateCompanion<RigaEsercizioFatto> {
   final Value<String> nome;
   final Value<bool> aumenta;
   final Value<bool> diScarico;
+  final Value<String> note;
   const EserciziFattiCompanion({
     this.id = const Value.absent(),
     this.allenamento = const Value.absent(),
     this.nome = const Value.absent(),
     this.aumenta = const Value.absent(),
     this.diScarico = const Value.absent(),
+    this.note = const Value.absent(),
   });
   EserciziFattiCompanion.insert({
     this.id = const Value.absent(),
@@ -2499,6 +2526,7 @@ class EserciziFattiCompanion extends UpdateCompanion<RigaEsercizioFatto> {
     required String nome,
     required bool aumenta,
     required bool diScarico,
+    this.note = const Value.absent(),
   })  : allenamento = Value(allenamento),
         nome = Value(nome),
         aumenta = Value(aumenta),
@@ -2509,6 +2537,7 @@ class EserciziFattiCompanion extends UpdateCompanion<RigaEsercizioFatto> {
     Expression<String>? nome,
     Expression<bool>? aumenta,
     Expression<bool>? diScarico,
+    Expression<String>? note,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2516,6 +2545,7 @@ class EserciziFattiCompanion extends UpdateCompanion<RigaEsercizioFatto> {
       if (nome != null) 'nome': nome,
       if (aumenta != null) 'aumenta': aumenta,
       if (diScarico != null) 'di_scarico': diScarico,
+      if (note != null) 'note': note,
     });
   }
 
@@ -2524,13 +2554,15 @@ class EserciziFattiCompanion extends UpdateCompanion<RigaEsercizioFatto> {
       Value<int>? allenamento,
       Value<String>? nome,
       Value<bool>? aumenta,
-      Value<bool>? diScarico}) {
+      Value<bool>? diScarico,
+      Value<String>? note}) {
     return EserciziFattiCompanion(
       id: id ?? this.id,
       allenamento: allenamento ?? this.allenamento,
       nome: nome ?? this.nome,
       aumenta: aumenta ?? this.aumenta,
       diScarico: diScarico ?? this.diScarico,
+      note: note ?? this.note,
     );
   }
 
@@ -2552,6 +2584,9 @@ class EserciziFattiCompanion extends UpdateCompanion<RigaEsercizioFatto> {
     if (diScarico.present) {
       map['di_scarico'] = Variable<bool>(diScarico.value);
     }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
     return map;
   }
 
@@ -2562,7 +2597,8 @@ class EserciziFattiCompanion extends UpdateCompanion<RigaEsercizioFatto> {
           ..write('allenamento: $allenamento, ')
           ..write('nome: $nome, ')
           ..write('aumenta: $aumenta, ')
-          ..write('diScarico: $diScarico')
+          ..write('diScarico: $diScarico, ')
+          ..write('note: $note')
           ..write(')'))
         .toString();
   }
@@ -5915,6 +5951,7 @@ typedef $$EserciziFattiTableCreateCompanionBuilder = EserciziFattiCompanion
   required String nome,
   required bool aumenta,
   required bool diScarico,
+  Value<String> note,
 });
 typedef $$EserciziFattiTableUpdateCompanionBuilder = EserciziFattiCompanion
     Function({
@@ -5923,6 +5960,7 @@ typedef $$EserciziFattiTableUpdateCompanionBuilder = EserciziFattiCompanion
   Value<String> nome,
   Value<bool> aumenta,
   Value<bool> diScarico,
+  Value<String> note,
 });
 
 final class $$EserciziFattiTableReferences extends BaseReferences<_$Database,
@@ -5981,6 +6019,9 @@ class $$EserciziFattiTableFilterComposer
 
   ColumnFilters<bool> get diScarico => $composableBuilder(
       column: $table.diScarico, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get note => $composableBuilder(
+      column: $table.note, builder: (column) => ColumnFilters(column));
 
   $$AllenamentiTableFilterComposer get allenamento {
     final $$AllenamentiTableFilterComposer composer = $composerBuilder(
@@ -6045,6 +6086,9 @@ class $$EserciziFattiTableOrderingComposer
   ColumnOrderings<bool> get diScarico => $composableBuilder(
       column: $table.diScarico, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get note => $composableBuilder(
+      column: $table.note, builder: (column) => ColumnOrderings(column));
+
   $$AllenamentiTableOrderingComposer get allenamento {
     final $$AllenamentiTableOrderingComposer composer = $composerBuilder(
         composer: this,
@@ -6086,6 +6130,9 @@ class $$EserciziFattiTableAnnotationComposer
 
   GeneratedColumn<bool> get diScarico =>
       $composableBuilder(column: $table.diScarico, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
 
   $$AllenamentiTableAnnotationComposer get allenamento {
     final $$AllenamentiTableAnnotationComposer composer = $composerBuilder(
@@ -6157,6 +6204,7 @@ class $$EserciziFattiTableTableManager extends RootTableManager<
             Value<String> nome = const Value.absent(),
             Value<bool> aumenta = const Value.absent(),
             Value<bool> diScarico = const Value.absent(),
+            Value<String> note = const Value.absent(),
           }) =>
               EserciziFattiCompanion(
             id: id,
@@ -6164,6 +6212,7 @@ class $$EserciziFattiTableTableManager extends RootTableManager<
             nome: nome,
             aumenta: aumenta,
             diScarico: diScarico,
+            note: note,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
@@ -6171,6 +6220,7 @@ class $$EserciziFattiTableTableManager extends RootTableManager<
             required String nome,
             required bool aumenta,
             required bool diScarico,
+            Value<String> note = const Value.absent(),
           }) =>
               EserciziFattiCompanion.insert(
             id: id,
@@ -6178,6 +6228,7 @@ class $$EserciziFattiTableTableManager extends RootTableManager<
             nome: nome,
             aumenta: aumenta,
             diScarico: diScarico,
+            note: note,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:balance/comune/archivio.dart';
 import 'package:balance/comune/database.dart';
@@ -18,6 +19,7 @@ void main() {
   const fatto = EsercizioFatto(
     nome: 'Squat',
     aumenta: true,
+    note: 'dolore alla spalla',
     blocchi: [
       BloccoFatto(
           carico: 62.5, ripetizioniPreviste: 6, ripetizioniFatte: [6, 5]),
@@ -102,6 +104,28 @@ void main() {
     await salvaScheda(scheda);
     expect((await caricaScheda())?.toJson(), scheda.toJson());
     expect(await db.select(db.blocchi).get(), hasLength(1));
+  });
+
+  test('da versione 1 a 2: compare la colonna note, i dati restano', () async {
+    final cartella = Directory.systemTemp.createTempSync('balance');
+    addTearDown(() => cartella.deleteSync(recursive: true));
+    final file = File('${cartella.path}/v1.db');
+    await db.close();
+
+    // Ricrea un database com'era nella versione 1: senza la colonna.
+    db = Database(NativeDatabase(file));
+    await salvaDiario([
+      AllenamentoFatto(data: giorno, nomeGiorno: 'A', esercizi: [fatto])
+    ]);
+    await db.customStatement('ALTER TABLE esercizi_fatti DROP COLUMN note');
+    await db.customStatement('PRAGMA user_version = 1');
+    await db.close();
+
+    db = Database(NativeDatabase(file));
+    final esercizio = (await caricaDiario()).single.esercizi.single;
+    expect(esercizio.nome, 'Squat');
+    expect(esercizio.blocchi.single.carico, 62.5);
+    expect(esercizio.note, '');
   });
 
   test('primo avvio e voce rovinata: niente dati, nessun errore', () async {
