@@ -154,11 +154,29 @@ class GiornoAllenamento {
   }
 }
 
+// Una programmazione già chiusa: basta sapere quando è iniziata e quanto
+// doveva durare, le sedute stanno nel diario.
+class Periodo {
+  final DateTime inizio;
+  final int durata; // settimane
+
+  const Periodo(this.inizio, this.durata);
+
+  Map<String, dynamic> toJson() =>
+      {'inizio': inizio.toIso8601String(), 'durata': durata};
+
+  factory Periodo.fromJson(Map<String, dynamic> json) => Periodo(
+        DateTime.parse(json['inizio'] as String),
+        json['durata'] as int,
+      );
+}
+
 // La scheda completa: i giorni (A, B, C...) e la durata della programmazione.
 class Scheda {
   final List<GiornoAllenamento> giorni;
   final DateTime dataInizio; // primo giorno della programmazione
   final int durataSettimane; // es. 8 → "Settimana X di 8"
+  final List<Periodo> passate; // le programmazioni chiuse, dalla più vecchia
 
   // Scarico: quando è iniziata l'ultima settimana di scarico (null = mai)
   // e se hai rifiutato quella di fine programmazione.
@@ -187,6 +205,7 @@ class Scheda {
     required this.giorni,
     required this.dataInizio,
     required this.durataSettimane,
+    this.passate = const [],
     this.inizioScarico,
     this.scaricoRifiutato = false,
     this.muscoloScarico,
@@ -241,6 +260,7 @@ class Scheda {
       giorni: giorni,
       dataInizio: dataInizio,
       durataSettimane: durataSettimane,
+      passate: passate,
       inizioScarico: inizioScarico,
       scaricoRifiutato: scaricoRifiutato,
       muscoloScarico: muscoloScarico,
@@ -265,6 +285,7 @@ class Scheda {
       giorni: giorni,
       dataInizio: dataInizio,
       durataSettimane: durataSettimane,
+      passate: passate,
       inizioScarico: inizio,
       scaricoRifiutato: rifiutato,
       muscoloScarico: muscolo,
@@ -277,6 +298,17 @@ class Scheda {
       cambio: cambio,
     );
   }
+
+  // Le programmazioni passate dopo aver cambiato quella attuale. `nuova` =
+  // quella di prima è finita e va ricordata; altrimenti stai solo correggendo.
+  // Quelle che iniziano dal nuovo inizio in poi spariscono (si accavallano).
+  List<Periodo> passateCon(DateTime nuovoInizio, {required bool nuova}) => [
+        for (final p in [
+          ...passate,
+          if (nuova) Periodo(dataInizio, durataSettimane),
+        ])
+          if (p.inizio.isBefore(nuovoInizio)) p,
+      ];
 
   // Settimana in cui siamo, contando da 1 (non da 0).
   // È un getter: si legge come un campo (scheda.settimanaCorrente),
@@ -307,6 +339,7 @@ class Scheda {
       // "2026-11-03T00:00:00.000", che poi DateTime.parse sa rileggere.
       'dataInizio': dataInizio.toIso8601String(),
       'durataSettimane': durataSettimane,
+      'passate': [for (final p in passate) p.toJson()],
       'inizioScarico': inizioScarico?.toIso8601String(),
       'scaricoRifiutato': scaricoRifiutato,
       'muscoloScarico': muscoloScarico,
@@ -330,6 +363,10 @@ class Scheda {
     return Scheda(
       dataInizio: DateTime.parse(json['dataInizio'] as String),
       durataSettimane: json['durataSettimane'] as int,
+      passate: [
+        for (final m in json['passate'] as List? ?? const [])
+          Periodo.fromJson(m as Map<String, dynamic>),
+      ],
       // Nei dati vecchi queste voci non ci sono.
       inizioScarico: DateTime.tryParse(json['inizioScarico'] as String? ?? ''),
       scaricoRifiutato: json['scaricoRifiutato'] as bool? ?? false,

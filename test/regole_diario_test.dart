@@ -1,3 +1,4 @@
+import 'package:balance/features/scheda/scheda.dart';
 import 'package:balance/features/oggi/diario.dart';
 import 'package:balance/features/progressi/regole_diario.dart';
 import 'package:balance/features/scheda/settimana.dart';
@@ -83,5 +84,45 @@ void main() {
 
     expect(recordEsercizio(diario, 'Panca'), (80.0, 3, DateTime(2026, 11, 9)));
     expect(recordEsercizio(diario, 'Squat'), isNull);
+  });
+
+  test('ricerca: tutte le parole, maiuscole ignorate', () {
+    const nomi = ['Panca piana con manubri', 'Squat'];
+    expect(cercaNomi(nomi, 'MANU panca'), ['Panca piana con manubri']);
+    expect(cercaNomi(nomi, ''), nomi);
+    expect(cercaNomi(nomi, 'curl'), isEmpty);
+  });
+
+  test('programmazioni: attuale, passata e sedute più vecchie', () {
+    AllenamentoFatto il(int mese, int g) => AllenamentoFatto(
+        data: DateTime(2026, mese, g), nomeGiorno: 'A', esercizi: const []);
+    final scheda = Scheda(
+      giorni: const [],
+      dataInizio: DateTime(2026, 12, 7),
+      durataSettimane: 8,
+      passate: [Periodo(DateTime(2026, 11, 9), 3)],
+    );
+    final r = programmazioni(
+      [il(11, 2), il(11, 9), il(12, 7), il(12, 13), il(12, 21)],
+      scheda,
+      DateTime(2026, 12, 22),
+    );
+    expect([for (final p in r) p.inizio.day], [7, 9, 2]);
+    expect(r[0].settimane.keys, [3, 2, 1]);
+    expect([for (final v in r[0].settimane.values) v.length], [1, 0, 2]);
+    // Chiusa: non va oltre le sue 3 settimane.
+    expect(r[1].settimane.keys, [3, 2, 1]);
+    expect(r[2].settimane.keys, [1]);
+  });
+
+  test('nuova programmazione: la vecchia si ricorda, la correzione no', () {
+    final s = Scheda(
+        giorni: const [],
+        dataInizio: DateTime(2026, 11, 9),
+        durataSettimane: 6);
+    final dopo = DateTime(2026, 12, 21);
+    expect(s.passateCon(dopo, nuova: true).single.durata, 6);
+    expect(s.passateCon(dopo, nuova: false), isEmpty);
+    expect(s.passateCon(s.dataInizio, nuova: true), isEmpty);
   });
 }

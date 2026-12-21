@@ -127,16 +127,19 @@ class RiquadroEsercizio extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        esercizio.nome,
+                        fatto?.nome ?? esercizio.nome,
                         style: testi.titleMedium?.copyWith(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 4),
-                      if (completato)
-                        Text(fatto!.riassunto, style: grigio)
-                      else
+                      if (completato) ...[
+                        if (fatto!.alPostoDi.isNotEmpty)
+                          Text('Al posto di ${fatto!.alPostoDi}',
+                              style: grigio),
+                        Text(fatto!.riassunto, style: grigio),
+                      ] else
                         for (final blocco in esercizio.blocchi)
                           Row(
                             children: [

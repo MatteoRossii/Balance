@@ -1,5 +1,5 @@
-// card_andamento.dart – la card "Andamento carichi" di Progressi: menu degli
-// esercizi, record e una barra per settimana della programmazione.
+// card_andamento.dart – la card "Andamento carichi" di Progressi: ricerca
+// dell'esercizio, record e una barra per settimana della programmazione.
 
 import 'dart:math'; // max
 
@@ -99,32 +99,73 @@ class _CardAndamentoState extends State<CardAndamento> {
     );
   }
 
-  // Il menu dentro un riquadro verde chiaro, senza la riga sotto.
+  // Il riquadro verde chiaro con l'esercizio scelto: toccandolo si cerca.
   Widget _menu(List<String> nomi, String scelto) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        color: coloreVerdeChiaro,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          isExpanded: true,
-          value: scelto,
-          borderRadius: BorderRadius.circular(14),
-          dropdownColor: coloreCard,
-          icon: const Icon(Icons.expand_more, color: coloreAccentoScuro),
-          items: [
-            for (final nome in nomi)
-              DropdownMenuItem(
-                value: nome,
-                child: Text(nome, overflow: TextOverflow.ellipsis),
+    return Material(
+      color: coloreVerdeChiaro,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _cercaEsercizio(nomi),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Expanded(child: Text(scelto, overflow: TextOverflow.ellipsis)),
+              const Icon(
+                Icons.search,
+                color: coloreAccentoScuro,
+                semanticLabel: 'Cerca esercizio',
               ),
-          ],
-          onChanged: (nome) => setState(() => _scelto = nome),
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  // Finestra con la casella di ricerca e sotto gli esercizi che combaciano.
+  Future<void> _cercaEsercizio(List<String> nomi) async {
+    var testo = '';
+    final nome = await showDialog<String>(
+      context: context,
+      builder: (contextFinestra) => StatefulBuilder(
+        builder: (contextFinestra, aggiornaFinestra) {
+          final trovati = cercaNomi(nomi, testo);
+          return AlertDialog(
+            scrollable: true,
+            title: const Text('Scegli esercizio'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  decoration: const InputDecoration(labelText: 'Cerca'),
+                  onChanged: (valore) => aggiornaFinestra(() => testo = valore),
+                ),
+                for (final nome in trovati)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(nome),
+                    onTap: () => Navigator.pop(contextFinestra, nome),
+                  ),
+                if (trovati.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 16),
+                    child: Text('Nessun esercizio trovato'),
+                  ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(contextFinestra),
+                child: const Text('Annulla'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (nome != null && mounted) setState(() => _scelto = nome);
   }
 
   // Coppa a sinistra, peso in grande e data sotto.

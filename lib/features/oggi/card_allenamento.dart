@@ -11,6 +11,7 @@ import 'package:balance/features/scheda/scheda.dart';
 import 'stile_allenamento.dart'; // GiornoAllenamento
 import 'diario.dart';
 import 'regole.dart';
+import 'scelta_sostituto.dart';
 import 'package:balance/comune/dati.dart';
 
 // Card "Allenamento di oggi": il giorno da fare, con esercizi e carichi
@@ -45,26 +46,33 @@ class CardAllenamento extends StatelessWidget {
   // Finestra per UN esercizio: kg e ripetizioni di ogni blocco, già
   // compilati (con quelli di prima se lo stai correggendo, altrimenti col
   // piano). "Fatto" lo aggiunge alla bozza e la salva sul telefono.
+  // `sostituto` = nome dell'esercizio fatto al posto di quello della scheda.
   void _apriEsercizio(
     BuildContext context,
     Esercizio esercizio,
-    EsercizioFatto? precedente,
-  ) {
+    EsercizioFatto? precedente, [
+    String? sostituto,
+  ]) {
+    final nome = sostituto ?? esercizio.nome;
+    final ultima = ultimaVolta(elencoDiario, nome);
     // Se la scheda è cambiata nel frattempo (blocchi diversi) la vecchia
     // risposta non combacia più: si riparte dal piano.
     final usaPrecedente = precedente != null &&
+        precedente.nome == nome &&
         precedente.blocchi.length == esercizio.blocchi.length;
+    // I kg della scheda non valgono per il sostituto: si parte dalla sua
+    // ultima volta, o dal campo vuoto se non l'hai mai fatto.
+    String kgIniziali(int j) {
+      if (usaPrecedente) return formattaKg(precedente.blocchi[j].carico);
+      if (sostituto == null) return formattaKg(esercizio.blocchi[j].carico);
+      if (ultima?.blocchi.length != esercizio.blocchi.length) return '';
+      return formattaKg(ultima!.blocchi[j].carico);
+    }
 
     // Un "telecomando" per ogni campo, uno per blocco.
     final controllerKg = [
       for (var j = 0; j < esercizio.blocchi.length; j++)
-        TextEditingController(
-          text: formattaKg(
-            usaPrecedente
-                ? precedente.blocchi[j].carico
-                : esercizio.blocchi[j].carico,
-          ),
-        ),
+        TextEditingController(text: kgIniziali(j)),
     ];
     final controllerRip = [
       for (var j = 0; j < esercizio.blocchi.length; j++)
@@ -79,9 +87,14 @@ class CardAllenamento extends StatelessWidget {
         ),
     ];
     final controllerNote = TextEditingController(text: precedente?.note ?? '');
-    final ultima = ultimaVolta(elencoDiario, esercizio.nome);
     final inScarico = alleggeriti.contains(esercizio.nome);
-    final daProvare = inScarico ? null : kgDaProvare(ultima, esercizio);
+    // Per il sostituto il confronto con i kg della scheda non ha senso.
+    final daProvare = inScarico
+        ? null
+        : kgDaProvare(
+            ultima,
+            sostituto == null ? esercizio : conKgAZero(esercizio),
+          );
     // La casella parte spenta (accesa solo se stai correggendo un
     // esercizio in cui l'avevi già spuntata).
     var aumenta = usaPrecedente && precedente.aumenta;
@@ -98,12 +111,44 @@ class CardAllenamento extends StatelessWidget {
           insetPadding: const EdgeInsets.symmetric(horizontal: 16),
           contentPadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
           scrollable: true,
-          title: Text(esercizio.nome),
+          title: Text(nome),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (esercizio.note.isNotEmpty)
+              if (sostituto != null)
+                Text(
+                  'Al posto di ${esercizio.nome}',
+                  style: const TextStyle(color: coloreTestoSecondario),
+                ),
+              TextButton.icon(
+                icon: const Icon(Icons.swap_horiz),
+                label: Text(
+                  sostituto == null
+                      ? 'Macchina occupata? Sostituisci'
+                      : 'Cambia sostituto',
+                ),
+                onPressed: () async {
+                  final scelto = await scegliSostituto(
+                    contextFinestra,
+                    esercizio,
+                    giorno.esercizi.map((e) => e.nome),
+                  );
+                  if (scelto == null || !contextFinestra.mounted) return;
+                  Navigator.pop(contextFinestra);
+                  if (!context.mounted) return;
+                  _apriEsercizio(context, esercizio, precedente, scelto);
+                },
+              ),
+              if (sostituto != null)
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(contextFinestra);
+                    _apriEsercizio(context, esercizio, precedente);
+                  },
+                  child: Text('Torna a ${esercizio.nome}'),
+                ),
+              if (sostituto == null && esercizio.note.isNotEmpty)
                 Text(
                   esercizio.note,
                   style: const TextStyle(
@@ -238,7 +283,8 @@ class CardAllenamento extends StatelessWidget {
                     );
                 bozzaOggi = base.conEsercizio(
                   EsercizioFatto(
-                    nome: esercizio.nome,
+                    nome: nome,
+                    alPostoDi: sostituto == null ? '' : esercizio.nome,
                     blocchi: blocchiFatti,
                     aumenta: aumenta,
                     diScarico: inScarico,
@@ -269,7 +315,7 @@ class CardAllenamento extends StatelessWidget {
     final fatti = [
       for (final esercizio in giorno.esercizi)
         for (final fatto in daSalvare.fatti)
-          if (fatto.nome == esercizio.nome) fatto,
+          if (fatto.posto == esercizio.nome) fatto,
     ];
 
     // 1) Una riga nel diario.
@@ -356,7 +402,7 @@ class CardAllenamento extends StatelessWidget {
     // L'esercizio già segnato oggi con questo nome (o null).
     EsercizioFatto? fattoDi(Esercizio esercizio) {
       for (final fatto in segnati) {
-        if (fatto.nome == esercizio.nome) {
+        if (fatto.posto == esercizio.nome) {
           return fatto;
         }
       }
@@ -435,11 +481,18 @@ class CardAllenamento extends StatelessWidget {
                           giorno.esercizi[i],
                         ) !=
                         null,
-                onTap: () => _apriEsercizio(
-                  context,
-                  giorno.esercizi[i],
-                  fattoDi(giorno.esercizi[i]),
-                ),
+                onTap: () {
+                  final fatto = fattoDi(giorno.esercizi[i]);
+                  _apriEsercizio(
+                    context,
+                    giorno.esercizi[i],
+                    fatto,
+                    // Se l'avevi sostituito, riapri il sostituto.
+                    fatto == null || fatto.alPostoDi.isEmpty
+                        ? null
+                        : fatto.nome,
+                  );
+                },
               ),
             // Il pulsante serve solo se c'è qualcosa da segnare.
             if (giorno.esercizi.isNotEmpty) ...[

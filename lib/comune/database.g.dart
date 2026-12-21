@@ -540,6 +540,199 @@ class SchedeCompanion extends UpdateCompanion<RigaScheda> {
   }
 }
 
+class $ProgrammazioniTable extends Programmazioni
+    with TableInfo<$ProgrammazioniTable, RigaProgrammazione> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProgrammazioniTable(this.attachedDatabase, [this._alias]);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, String> inizio =
+      GeneratedColumn<String>('inizio', aliasedName, false,
+              type: DriftSqlType.string, requiredDuringInsert: true)
+          .withConverter<DateTime>($ProgrammazioniTable.$converterinizio);
+  static const VerificationMeta _durataMeta = const VerificationMeta('durata');
+  @override
+  late final GeneratedColumn<int> durata = GeneratedColumn<int>(
+      'durata', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [inizio, durata];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'programmazioni';
+  @override
+  VerificationContext validateIntegrity(Insertable<RigaProgrammazione> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('durata')) {
+      context.handle(_durataMeta,
+          durata.isAcceptableOrUnknown(data['durata']!, _durataMeta));
+    } else if (isInserting) {
+      context.missing(_durataMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => const {};
+  @override
+  RigaProgrammazione map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RigaProgrammazione(
+      inizio: $ProgrammazioniTable.$converterinizio.fromSql(attachedDatabase
+          .typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}inizio'])!),
+      durata: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}durata'])!,
+    );
+  }
+
+  @override
+  $ProgrammazioniTable createAlias(String alias) {
+    return $ProgrammazioniTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, String> $converterinizio = const DataIso();
+}
+
+class RigaProgrammazione extends DataClass
+    implements Insertable<RigaProgrammazione> {
+  final DateTime inizio;
+  final int durata;
+  const RigaProgrammazione({required this.inizio, required this.durata});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    {
+      map['inizio'] =
+          Variable<String>($ProgrammazioniTable.$converterinizio.toSql(inizio));
+    }
+    map['durata'] = Variable<int>(durata);
+    return map;
+  }
+
+  ProgrammazioniCompanion toCompanion(bool nullToAbsent) {
+    return ProgrammazioniCompanion(
+      inizio: Value(inizio),
+      durata: Value(durata),
+    );
+  }
+
+  factory RigaProgrammazione.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RigaProgrammazione(
+      inizio: serializer.fromJson<DateTime>(json['inizio']),
+      durata: serializer.fromJson<int>(json['durata']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'inizio': serializer.toJson<DateTime>(inizio),
+      'durata': serializer.toJson<int>(durata),
+    };
+  }
+
+  RigaProgrammazione copyWith({DateTime? inizio, int? durata}) =>
+      RigaProgrammazione(
+        inizio: inizio ?? this.inizio,
+        durata: durata ?? this.durata,
+      );
+  RigaProgrammazione copyWithCompanion(ProgrammazioniCompanion data) {
+    return RigaProgrammazione(
+      inizio: data.inizio.present ? data.inizio.value : this.inizio,
+      durata: data.durata.present ? data.durata.value : this.durata,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RigaProgrammazione(')
+          ..write('inizio: $inizio, ')
+          ..write('durata: $durata')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(inizio, durata);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RigaProgrammazione &&
+          other.inizio == this.inizio &&
+          other.durata == this.durata);
+}
+
+class ProgrammazioniCompanion extends UpdateCompanion<RigaProgrammazione> {
+  final Value<DateTime> inizio;
+  final Value<int> durata;
+  final Value<int> rowid;
+  const ProgrammazioniCompanion({
+    this.inizio = const Value.absent(),
+    this.durata = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProgrammazioniCompanion.insert({
+    required DateTime inizio,
+    required int durata,
+    this.rowid = const Value.absent(),
+  })  : inizio = Value(inizio),
+        durata = Value(durata);
+  static Insertable<RigaProgrammazione> custom({
+    Expression<String>? inizio,
+    Expression<int>? durata,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (inizio != null) 'inizio': inizio,
+      if (durata != null) 'durata': durata,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProgrammazioniCompanion copyWith(
+      {Value<DateTime>? inizio, Value<int>? durata, Value<int>? rowid}) {
+    return ProgrammazioniCompanion(
+      inizio: inizio ?? this.inizio,
+      durata: durata ?? this.durata,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (inizio.present) {
+      map['inizio'] = Variable<String>(
+          $ProgrammazioniTable.$converterinizio.toSql(inizio.value));
+    }
+    if (durata.present) {
+      map['durata'] = Variable<int>(durata.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProgrammazioniCompanion(')
+          ..write('inizio: $inizio, ')
+          ..write('durata: $durata, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $SportSceltiTable extends SportScelti
     with TableInfo<$SportSceltiTable, RigaSport> {
   @override
@@ -2311,9 +2504,17 @@ class $EserciziFattiTable extends EserciziFatti
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant(''));
+  static const VerificationMeta _alPostoDiMeta =
+      const VerificationMeta('alPostoDi');
+  @override
+  late final GeneratedColumn<String> alPostoDi = GeneratedColumn<String>(
+      'al_posto_di', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
   @override
   List<GeneratedColumn> get $columns =>
-      [id, allenamento, nome, aumenta, diScarico, note];
+      [id, allenamento, nome, aumenta, diScarico, note, alPostoDi];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2357,6 +2558,12 @@ class $EserciziFattiTable extends EserciziFatti
       context.handle(
           _noteMeta, note.isAcceptableOrUnknown(data['note']!, _noteMeta));
     }
+    if (data.containsKey('al_posto_di')) {
+      context.handle(
+          _alPostoDiMeta,
+          alPostoDi.isAcceptableOrUnknown(
+              data['al_posto_di']!, _alPostoDiMeta));
+    }
     return context;
   }
 
@@ -2378,6 +2585,8 @@ class $EserciziFattiTable extends EserciziFatti
           .read(DriftSqlType.bool, data['${effectivePrefix}di_scarico'])!,
       note: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}note'])!,
+      alPostoDi: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}al_posto_di'])!,
     );
   }
 
@@ -2395,13 +2604,15 @@ class RigaEsercizioFatto extends DataClass
   final bool aumenta;
   final bool diScarico;
   final String note;
+  final String alPostoDi;
   const RigaEsercizioFatto(
       {required this.id,
       required this.allenamento,
       required this.nome,
       required this.aumenta,
       required this.diScarico,
-      required this.note});
+      required this.note,
+      required this.alPostoDi});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -2411,6 +2622,7 @@ class RigaEsercizioFatto extends DataClass
     map['aumenta'] = Variable<bool>(aumenta);
     map['di_scarico'] = Variable<bool>(diScarico);
     map['note'] = Variable<String>(note);
+    map['al_posto_di'] = Variable<String>(alPostoDi);
     return map;
   }
 
@@ -2422,6 +2634,7 @@ class RigaEsercizioFatto extends DataClass
       aumenta: Value(aumenta),
       diScarico: Value(diScarico),
       note: Value(note),
+      alPostoDi: Value(alPostoDi),
     );
   }
 
@@ -2435,6 +2648,7 @@ class RigaEsercizioFatto extends DataClass
       aumenta: serializer.fromJson<bool>(json['aumenta']),
       diScarico: serializer.fromJson<bool>(json['diScarico']),
       note: serializer.fromJson<String>(json['note']),
+      alPostoDi: serializer.fromJson<String>(json['alPostoDi']),
     );
   }
   @override
@@ -2447,6 +2661,7 @@ class RigaEsercizioFatto extends DataClass
       'aumenta': serializer.toJson<bool>(aumenta),
       'diScarico': serializer.toJson<bool>(diScarico),
       'note': serializer.toJson<String>(note),
+      'alPostoDi': serializer.toJson<String>(alPostoDi),
     };
   }
 
@@ -2456,7 +2671,8 @@ class RigaEsercizioFatto extends DataClass
           String? nome,
           bool? aumenta,
           bool? diScarico,
-          String? note}) =>
+          String? note,
+          String? alPostoDi}) =>
       RigaEsercizioFatto(
         id: id ?? this.id,
         allenamento: allenamento ?? this.allenamento,
@@ -2464,6 +2680,7 @@ class RigaEsercizioFatto extends DataClass
         aumenta: aumenta ?? this.aumenta,
         diScarico: diScarico ?? this.diScarico,
         note: note ?? this.note,
+        alPostoDi: alPostoDi ?? this.alPostoDi,
       );
   RigaEsercizioFatto copyWithCompanion(EserciziFattiCompanion data) {
     return RigaEsercizioFatto(
@@ -2474,6 +2691,7 @@ class RigaEsercizioFatto extends DataClass
       aumenta: data.aumenta.present ? data.aumenta.value : this.aumenta,
       diScarico: data.diScarico.present ? data.diScarico.value : this.diScarico,
       note: data.note.present ? data.note.value : this.note,
+      alPostoDi: data.alPostoDi.present ? data.alPostoDi.value : this.alPostoDi,
     );
   }
 
@@ -2485,14 +2703,15 @@ class RigaEsercizioFatto extends DataClass
           ..write('nome: $nome, ')
           ..write('aumenta: $aumenta, ')
           ..write('diScarico: $diScarico, ')
-          ..write('note: $note')
+          ..write('note: $note, ')
+          ..write('alPostoDi: $alPostoDi')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode =>
-      Object.hash(id, allenamento, nome, aumenta, diScarico, note);
+      Object.hash(id, allenamento, nome, aumenta, diScarico, note, alPostoDi);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2502,7 +2721,8 @@ class RigaEsercizioFatto extends DataClass
           other.nome == this.nome &&
           other.aumenta == this.aumenta &&
           other.diScarico == this.diScarico &&
-          other.note == this.note);
+          other.note == this.note &&
+          other.alPostoDi == this.alPostoDi);
 }
 
 class EserciziFattiCompanion extends UpdateCompanion<RigaEsercizioFatto> {
@@ -2512,6 +2732,7 @@ class EserciziFattiCompanion extends UpdateCompanion<RigaEsercizioFatto> {
   final Value<bool> aumenta;
   final Value<bool> diScarico;
   final Value<String> note;
+  final Value<String> alPostoDi;
   const EserciziFattiCompanion({
     this.id = const Value.absent(),
     this.allenamento = const Value.absent(),
@@ -2519,6 +2740,7 @@ class EserciziFattiCompanion extends UpdateCompanion<RigaEsercizioFatto> {
     this.aumenta = const Value.absent(),
     this.diScarico = const Value.absent(),
     this.note = const Value.absent(),
+    this.alPostoDi = const Value.absent(),
   });
   EserciziFattiCompanion.insert({
     this.id = const Value.absent(),
@@ -2527,6 +2749,7 @@ class EserciziFattiCompanion extends UpdateCompanion<RigaEsercizioFatto> {
     required bool aumenta,
     required bool diScarico,
     this.note = const Value.absent(),
+    this.alPostoDi = const Value.absent(),
   })  : allenamento = Value(allenamento),
         nome = Value(nome),
         aumenta = Value(aumenta),
@@ -2538,6 +2761,7 @@ class EserciziFattiCompanion extends UpdateCompanion<RigaEsercizioFatto> {
     Expression<bool>? aumenta,
     Expression<bool>? diScarico,
     Expression<String>? note,
+    Expression<String>? alPostoDi,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2546,6 +2770,7 @@ class EserciziFattiCompanion extends UpdateCompanion<RigaEsercizioFatto> {
       if (aumenta != null) 'aumenta': aumenta,
       if (diScarico != null) 'di_scarico': diScarico,
       if (note != null) 'note': note,
+      if (alPostoDi != null) 'al_posto_di': alPostoDi,
     });
   }
 
@@ -2555,7 +2780,8 @@ class EserciziFattiCompanion extends UpdateCompanion<RigaEsercizioFatto> {
       Value<String>? nome,
       Value<bool>? aumenta,
       Value<bool>? diScarico,
-      Value<String>? note}) {
+      Value<String>? note,
+      Value<String>? alPostoDi}) {
     return EserciziFattiCompanion(
       id: id ?? this.id,
       allenamento: allenamento ?? this.allenamento,
@@ -2563,6 +2789,7 @@ class EserciziFattiCompanion extends UpdateCompanion<RigaEsercizioFatto> {
       aumenta: aumenta ?? this.aumenta,
       diScarico: diScarico ?? this.diScarico,
       note: note ?? this.note,
+      alPostoDi: alPostoDi ?? this.alPostoDi,
     );
   }
 
@@ -2587,6 +2814,9 @@ class EserciziFattiCompanion extends UpdateCompanion<RigaEsercizioFatto> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (alPostoDi.present) {
+      map['al_posto_di'] = Variable<String>(alPostoDi.value);
+    }
     return map;
   }
 
@@ -2598,7 +2828,8 @@ class EserciziFattiCompanion extends UpdateCompanion<RigaEsercizioFatto> {
           ..write('nome: $nome, ')
           ..write('aumenta: $aumenta, ')
           ..write('diScarico: $diScarico, ')
-          ..write('note: $note')
+          ..write('note: $note, ')
+          ..write('alPostoDi: $alPostoDi')
           ..write(')'))
         .toString();
   }
@@ -4179,6 +4410,7 @@ abstract class _$Database extends GeneratedDatabase {
   _$Database(QueryExecutor e) : super(e);
   $DatabaseManager get managers => $DatabaseManager(this);
   late final $SchedeTable schede = $SchedeTable(this);
+  late final $ProgrammazioniTable programmazioni = $ProgrammazioniTable(this);
   late final $SportSceltiTable sportScelti = $SportSceltiTable(this);
   late final $ImpegniTable impegni = $ImpegniTable(this);
   late final $AzzeramentiTable azzeramenti = $AzzeramentiTable(this);
@@ -4199,6 +4431,7 @@ abstract class _$Database extends GeneratedDatabase {
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
         schede,
+        programmazioni,
         sportScelti,
         impegni,
         azzeramenti,
@@ -4502,6 +4735,136 @@ typedef $$SchedeTableProcessedTableManager = ProcessedTableManager<
     $$SchedeTableUpdateCompanionBuilder,
     (RigaScheda, BaseReferences<_$Database, $SchedeTable, RigaScheda>),
     RigaScheda,
+    PrefetchHooks Function()>;
+typedef $$ProgrammazioniTableCreateCompanionBuilder = ProgrammazioniCompanion
+    Function({
+  required DateTime inizio,
+  required int durata,
+  Value<int> rowid,
+});
+typedef $$ProgrammazioniTableUpdateCompanionBuilder = ProgrammazioniCompanion
+    Function({
+  Value<DateTime> inizio,
+  Value<int> durata,
+  Value<int> rowid,
+});
+
+class $$ProgrammazioniTableFilterComposer
+    extends Composer<_$Database, $ProgrammazioniTable> {
+  $$ProgrammazioniTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnWithTypeConverterFilters<DateTime, DateTime, String> get inizio =>
+      $composableBuilder(
+          column: $table.inizio,
+          builder: (column) => ColumnWithTypeConverterFilters(column));
+
+  ColumnFilters<int> get durata => $composableBuilder(
+      column: $table.durata, builder: (column) => ColumnFilters(column));
+}
+
+class $$ProgrammazioniTableOrderingComposer
+    extends Composer<_$Database, $ProgrammazioniTable> {
+  $$ProgrammazioniTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get inizio => $composableBuilder(
+      column: $table.inizio, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get durata => $composableBuilder(
+      column: $table.durata, builder: (column) => ColumnOrderings(column));
+}
+
+class $$ProgrammazioniTableAnnotationComposer
+    extends Composer<_$Database, $ProgrammazioniTable> {
+  $$ProgrammazioniTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumnWithTypeConverter<DateTime, String> get inizio =>
+      $composableBuilder(column: $table.inizio, builder: (column) => column);
+
+  GeneratedColumn<int> get durata =>
+      $composableBuilder(column: $table.durata, builder: (column) => column);
+}
+
+class $$ProgrammazioniTableTableManager extends RootTableManager<
+    _$Database,
+    $ProgrammazioniTable,
+    RigaProgrammazione,
+    $$ProgrammazioniTableFilterComposer,
+    $$ProgrammazioniTableOrderingComposer,
+    $$ProgrammazioniTableAnnotationComposer,
+    $$ProgrammazioniTableCreateCompanionBuilder,
+    $$ProgrammazioniTableUpdateCompanionBuilder,
+    (
+      RigaProgrammazione,
+      BaseReferences<_$Database, $ProgrammazioniTable, RigaProgrammazione>
+    ),
+    RigaProgrammazione,
+    PrefetchHooks Function()> {
+  $$ProgrammazioniTableTableManager(_$Database db, $ProgrammazioniTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProgrammazioniTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProgrammazioniTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProgrammazioniTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<DateTime> inizio = const Value.absent(),
+            Value<int> durata = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              ProgrammazioniCompanion(
+            inizio: inizio,
+            durata: durata,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required DateTime inizio,
+            required int durata,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              ProgrammazioniCompanion.insert(
+            inizio: inizio,
+            durata: durata,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$ProgrammazioniTableProcessedTableManager = ProcessedTableManager<
+    _$Database,
+    $ProgrammazioniTable,
+    RigaProgrammazione,
+    $$ProgrammazioniTableFilterComposer,
+    $$ProgrammazioniTableOrderingComposer,
+    $$ProgrammazioniTableAnnotationComposer,
+    $$ProgrammazioniTableCreateCompanionBuilder,
+    $$ProgrammazioniTableUpdateCompanionBuilder,
+    (
+      RigaProgrammazione,
+      BaseReferences<_$Database, $ProgrammazioniTable, RigaProgrammazione>
+    ),
+    RigaProgrammazione,
     PrefetchHooks Function()>;
 typedef $$SportSceltiTableCreateCompanionBuilder = SportSceltiCompanion
     Function({
@@ -5952,6 +6315,7 @@ typedef $$EserciziFattiTableCreateCompanionBuilder = EserciziFattiCompanion
   required bool aumenta,
   required bool diScarico,
   Value<String> note,
+  Value<String> alPostoDi,
 });
 typedef $$EserciziFattiTableUpdateCompanionBuilder = EserciziFattiCompanion
     Function({
@@ -5961,6 +6325,7 @@ typedef $$EserciziFattiTableUpdateCompanionBuilder = EserciziFattiCompanion
   Value<bool> aumenta,
   Value<bool> diScarico,
   Value<String> note,
+  Value<String> alPostoDi,
 });
 
 final class $$EserciziFattiTableReferences extends BaseReferences<_$Database,
@@ -6022,6 +6387,9 @@ class $$EserciziFattiTableFilterComposer
 
   ColumnFilters<String> get note => $composableBuilder(
       column: $table.note, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get alPostoDi => $composableBuilder(
+      column: $table.alPostoDi, builder: (column) => ColumnFilters(column));
 
   $$AllenamentiTableFilterComposer get allenamento {
     final $$AllenamentiTableFilterComposer composer = $composerBuilder(
@@ -6089,6 +6457,9 @@ class $$EserciziFattiTableOrderingComposer
   ColumnOrderings<String> get note => $composableBuilder(
       column: $table.note, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get alPostoDi => $composableBuilder(
+      column: $table.alPostoDi, builder: (column) => ColumnOrderings(column));
+
   $$AllenamentiTableOrderingComposer get allenamento {
     final $$AllenamentiTableOrderingComposer composer = $composerBuilder(
         composer: this,
@@ -6133,6 +6504,9 @@ class $$EserciziFattiTableAnnotationComposer
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get alPostoDi =>
+      $composableBuilder(column: $table.alPostoDi, builder: (column) => column);
 
   $$AllenamentiTableAnnotationComposer get allenamento {
     final $$AllenamentiTableAnnotationComposer composer = $composerBuilder(
@@ -6205,6 +6579,7 @@ class $$EserciziFattiTableTableManager extends RootTableManager<
             Value<bool> aumenta = const Value.absent(),
             Value<bool> diScarico = const Value.absent(),
             Value<String> note = const Value.absent(),
+            Value<String> alPostoDi = const Value.absent(),
           }) =>
               EserciziFattiCompanion(
             id: id,
@@ -6213,6 +6588,7 @@ class $$EserciziFattiTableTableManager extends RootTableManager<
             aumenta: aumenta,
             diScarico: diScarico,
             note: note,
+            alPostoDi: alPostoDi,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
@@ -6221,6 +6597,7 @@ class $$EserciziFattiTableTableManager extends RootTableManager<
             required bool aumenta,
             required bool diScarico,
             Value<String> note = const Value.absent(),
+            Value<String> alPostoDi = const Value.absent(),
           }) =>
               EserciziFattiCompanion.insert(
             id: id,
@@ -6229,6 +6606,7 @@ class $$EserciziFattiTableTableManager extends RootTableManager<
             aumenta: aumenta,
             diScarico: diScarico,
             note: note,
+            alPostoDi: alPostoDi,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
@@ -7302,6 +7680,8 @@ class $DatabaseManager {
   $DatabaseManager(this._db);
   $$SchedeTableTableManager get schede =>
       $$SchedeTableTableManager(_db, _db.schede);
+  $$ProgrammazioniTableTableManager get programmazioni =>
+      $$ProgrammazioniTableTableManager(_db, _db.programmazioni);
   $$SportSceltiTableTableManager get sportScelti =>
       $$SportSceltiTableTableManager(_db, _db.sportScelti);
   $$ImpegniTableTableManager get impegni =>

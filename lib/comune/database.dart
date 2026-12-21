@@ -50,6 +50,13 @@ class Schede extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+// Le programmazioni chiuse (versione 4).
+@DataClassName('RigaProgrammazione')
+class Programmazioni extends Table {
+  TextColumn get inizio => text().map(const DataIso())();
+  IntColumn get durata => integer()();
+}
+
 @DataClassName('RigaSport')
 class SportScelti extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -120,6 +127,8 @@ class EserciziFatti extends Table {
   BoolColumn get diScarico => boolean()();
   // Aggiunta con la versione 2.
   TextColumn get note => text().withDefault(const Constant(''))();
+  // Aggiunta con la versione 3.
+  TextColumn get alPostoDi => text().withDefault(const Constant(''))();
 }
 
 @DataClassName('RigaBloccoFatto')
@@ -176,6 +185,7 @@ class Copie extends Table {
 
 @DriftDatabase(tables: [
   Schede,
+  Programmazioni,
   SportScelti,
   Impegni,
   Azzeramenti,
@@ -195,13 +205,17 @@ class Database extends _$Database {
   Database(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         // Database già sul telefono: aggiunge solo quello che manca.
         onUpgrade: (m, da, a) async {
           if (da < 2) await m.addColumn(eserciziFatti, eserciziFatti.note);
+          if (da < 3) {
+            await m.addColumn(eserciziFatti, eserciziFatti.alPostoDi);
+          }
+          if (da < 4) await m.createTable(programmazioni);
         },
         // Senza questo SQLite ignora gli "onDelete: cascade".
         beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),

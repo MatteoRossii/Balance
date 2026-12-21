@@ -210,6 +210,20 @@ VoceCatalogo? voceDelCatalogo(String nome) {
   return null;
 }
 
+// Gli esercizi "simili" a uno della scheda: almeno un muscolo in comune,
+// prima quelli che ne hanno di più. `esclusi` = nomi da non proporre.
+List<VoceCatalogo> eserciziSimili(
+  List<String> muscoli,
+  Iterable<String> esclusi,
+) {
+  int comuni(VoceCatalogo voce) => voce.muscoli.where(muscoli.contains).length;
+  final no = {for (final nome in esclusi) nome.toLowerCase()};
+  return catalogo
+      .where((v) => comuni(v) > 0 && !no.contains(v.nome.toLowerCase()))
+      .toList()
+    ..sort((a, b) => comuni(b) - comuni(a));
+}
+
 // I suggerimenti mentre scrivi: le voci che contengono TUTTE le parole
 // scritte ("panca manu" trova "Panca piana con manubri"). Al massimo 4.
 List<VoceCatalogo> cercaNelCatalogo(String testo) {

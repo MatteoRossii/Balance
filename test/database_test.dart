@@ -20,6 +20,7 @@ void main() {
     nome: 'Squat',
     aumenta: true,
     note: 'dolore alla spalla',
+    alPostoDi: 'Pressa',
     blocchi: [
       BloccoFatto(
           carico: 62.5, ripetizioniPreviste: 6, ripetizioniFatte: [6, 5]),
@@ -28,6 +29,7 @@ void main() {
   final scheda = Scheda(
     dataInizio: giorno,
     durataSettimane: 6,
+    passate: [Periodo(giorno, 4)],
     inizioScarico: giorno,
     muscoloScarico: 'Petto',
     azzeramenti: {'Petto': giorno},
@@ -106,7 +108,7 @@ void main() {
     expect(await db.select(db.blocchi).get(), hasLength(1));
   });
 
-  test('da versione 1 a 2: compare la colonna note, i dati restano', () async {
+  test('da versione 1: compaiono le colonne nuove, i dati restano', () async {
     final cartella = Directory.systemTemp.createTempSync('balance');
     addTearDown(() => cartella.deleteSync(recursive: true));
     final file = File('${cartella.path}/v1.db');
@@ -118,6 +120,9 @@ void main() {
       AllenamentoFatto(data: giorno, nomeGiorno: 'A', esercizi: [fatto])
     ]);
     await db.customStatement('ALTER TABLE esercizi_fatti DROP COLUMN note');
+    await db
+        .customStatement('ALTER TABLE esercizi_fatti DROP COLUMN al_posto_di');
+    await db.customStatement('DROP TABLE programmazioni');
     await db.customStatement('PRAGMA user_version = 1');
     await db.close();
 
@@ -126,6 +131,29 @@ void main() {
     expect(esercizio.nome, 'Squat');
     expect(esercizio.blocchi.single.carico, 62.5);
     expect(esercizio.note, '');
+    expect(esercizio.alPostoDi, '');
+  });
+
+  test('da versione 2: compare alPostoDi, le note restano', () async {
+    final cartella = Directory.systemTemp.createTempSync('balance');
+    addTearDown(() => cartella.deleteSync(recursive: true));
+    final file = File('${cartella.path}/v2.db');
+    await db.close();
+
+    db = Database(NativeDatabase(file));
+    await salvaDiario([
+      AllenamentoFatto(data: giorno, nomeGiorno: 'A', esercizi: [fatto])
+    ]);
+    await db
+        .customStatement('ALTER TABLE esercizi_fatti DROP COLUMN al_posto_di');
+    await db.customStatement('DROP TABLE programmazioni');
+    await db.customStatement('PRAGMA user_version = 2');
+    await db.close();
+
+    db = Database(NativeDatabase(file));
+    final esercizio = (await caricaDiario()).single.esercizi.single;
+    expect(esercizio.note, 'dolore alla spalla');
+    expect(esercizio.alPostoDi, '');
   });
 
   test('primo avvio e voce rovinata: niente dati, nessun errore', () async {

@@ -60,6 +60,10 @@ Future<Scheda?> caricaScheda() async {
   return Scheda(
     dataInizio: s.dataInizio,
     durataSettimane: s.durataSettimane,
+    passate: [
+      for (final r in await _righe(db.programmazioni))
+        Periodo(r.inizio, r.durata),
+    ],
     inizioScarico: s.inizioScarico,
     scaricoRifiutato: s.scaricoRifiutato,
     muscoloScarico: s.muscoloScarico,
@@ -118,6 +122,10 @@ Future<void> salvaScheda(Scheda scheda) => db.transaction(() async {
           cambioData: Value(scheda.cambioData),
           cambio: Value(scheda.cambio),
         ),
+      ]);
+      await _sostituisci(db.programmazioni, [
+        for (final p in scheda.passate)
+          ProgrammazioniCompanion.insert(inizio: p.inizio, durata: p.durata),
       ]);
       await _sostituisci(db.sportScelti, [
         for (final s in scheda.sport) SportSceltiCompanion.insert(sport: s.id),
@@ -184,6 +192,7 @@ Future<List<AllenamentoFatto>> _caricaAllenamenti({required bool bozza}) async {
                 aumenta: e.aumenta,
                 diScarico: e.diScarico,
                 note: e.note,
+                alPostoDi: e.alPostoDi,
                 blocchi: [
                   for (final b in blocchi)
                     if (b.esercizio == e.id)
@@ -223,6 +232,7 @@ Future<void> _salvaAllenamenti(
                   aumenta: e.aumenta,
                   diScarico: e.diScarico,
                   note: Value(e.note),
+                  alPostoDi: Value(e.alPostoDi),
                 ),
               );
           for (final b in e.blocchi) {

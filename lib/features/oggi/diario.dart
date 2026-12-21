@@ -51,13 +51,21 @@ class EsercizioFatto {
   // Nota di quel giorno ("dolore alla spalla"): '' = nessuna.
   final String note;
 
+  // Se l'hai fatto al posto di un altro (macchina occupata), il nome di
+  // quello della scheda; '' = nessuna sostituzione.
+  final String alPostoDi;
+
   const EsercizioFatto({
     required this.nome,
     required this.blocchi,
     this.aumenta = false,
     this.diScarico = false,
     this.note = '',
+    this.alPostoDi = '',
   });
+
+  // Quale esercizio della scheda "copre".
+  String get posto => alPostoDi.isEmpty ? nome : alPostoDi;
 
   // Riassunto in una riga: "40 kg · 8-8  +  30 kg · 12".
   String get riassunto {
@@ -74,6 +82,7 @@ class EsercizioFatto {
       'aumenta': aumenta,
       'diScarico': diScarico,
       'note': note,
+      'alPostoDi': alPostoDi,
     };
   }
 
@@ -95,6 +104,7 @@ class EsercizioFatto {
       aumenta: json['aumenta'] as bool? ?? false,
       diScarico: json['diScarico'] as bool? ?? false,
       note: json['note'] as String? ?? '',
+      alPostoDi: json['alPostoDi'] as String? ?? '',
     );
   }
 }
@@ -165,7 +175,7 @@ class BozzaAllenamento {
   BozzaAllenamento conEsercizio(EsercizioFatto nuovo) {
     final lista = [
       for (final fatto in fatti)
-        if (fatto.nome != nuovo.nome) fatto,
+        if (fatto.posto != nuovo.posto) fatto,
       nuovo,
     ];
     return BozzaAllenamento(data: data, nomeGiorno: nomeGiorno, fatti: lista);
@@ -272,6 +282,15 @@ List<int>? leggiRipetizioni(String testo, int serie) {
   }
   return numeri;
 }
+
+// Una copia dell'esercizio con i kg a zero (stesse serie e ripetizioni).
+Esercizio conKgAZero(Esercizio e) => Esercizio(
+      nome: e.nome,
+      blocchi: [
+        for (final b in e.blocchi)
+          BloccoSerie(serie: b.serie, ripetizioni: b.ripetizioni, carico: 0),
+      ],
+    );
 
 // REGOLA: la bozza conta solo se è di OGGI e del giorno della scheda che
 // tocca adesso. Una bozza di ieri (o di un altro giorno) si ignora.

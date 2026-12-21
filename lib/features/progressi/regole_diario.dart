@@ -1,5 +1,6 @@
 import 'package:balance/features/oggi/diario.dart'; // AllenamentoFatto
 import 'package:balance/features/oggi/regole.dart'; // giorniTra
+import 'package:balance/features/scheda/scheda.dart'; // Scheda, Periodo
 import 'package:balance/features/scheda/settimana.dart'; // SedutaFatta
 import 'dart:math'; // max
 
@@ -92,4 +93,76 @@ List<(double, bool)?> barreSettimanali(
     if (b.$2 != a.$2) return b.$2 > a.$2 ? b : a;
     return b.$3.isBefore(a.$3) ? b : a;
   });
+}
+
+// La ricerca: i nomi che contengono TUTTE le parole scritte, in qualsiasi
+// ordine. Testo vuoto = tutti.
+List<String> cercaNomi(List<String> nomi, String testo) {
+  final parole = testo.trim().toLowerCase().split(' ');
+  return nomi
+      .where((nome) => parole.every(nome.toLowerCase().contains))
+      .toList();
+}
+
+typedef Programmazione = ({
+  DateTime inizio,
+  int durata,
+  Map<int, List<AllenamentoFatto>> settimane, // chiave 1 = S1
+});
+
+// La palestra divisa per programmazioni, dalla più recente (la prima è quella
+// attuale), e ognuna per settimane, comprese quelle vuote. Una seduta è
+// dell'ultima programmazione iniziata prima di lei. Le sedute più vecchie di
+// tutte (salvate prima che l'app le ricordasse) ne formano una a parte.
+List<Programmazione> programmazioni(
+  List<AllenamentoFatto> diario,
+  Scheda scheda,
+  DateTime oggi,
+) {
+  final sedute = [...diario]..sort((a, b) => a.data.compareTo(b.data));
+  final periodi = [
+    ...scheda.passate,
+    Periodo(scheda.dataInizio, scheda.durataSettimane),
+  ]..sort((a, b) => a.inizio.compareTo(b.inizio));
+  if (sedute.isNotEmpty &&
+      giorniTra(periodi.first.inizio, sedute.first.data) < 0) {
+    final primo = sedute.first.data;
+    final giorni = giorniTra(primo, periodi.first.inizio);
+    periodi.insert(0, Periodo(primo, (giorni + 6) ~/ 7));
+  }
+
+  final risultato = <Programmazione>[];
+  for (var i = periodi.length - 1; i >= 0; i--) {
+    final p = periodi[i];
+    final fine = i + 1 < periodi.length ? periodi[i + 1].inizio : null;
+    final sue = [
+      for (final a in sedute)
+        if (giorniTra(p.inizio, a.data) >= 0 &&
+            (fine == null || giorniTra(fine, a.data) < 0))
+          a,
+    ];
+    // Passata senza sedute: niente da mostrare.
+    if (fine != null && sue.isEmpty) continue;
+
+    int settimana(DateTime data) => giorniTra(p.inizio, data) ~/ 7 + 1;
+    // Fino a oggi (o al giorno prima della successiva), al massimo la durata.
+    final ultimoGiorno =
+        fine == null ? oggi : DateTime(fine.year, fine.month, fine.day - 1);
+    var ultima = giorniTra(p.inizio, ultimoGiorno) < 0
+        ? 0
+        : min(settimana(ultimoGiorno), p.durata);
+    if (sue.isNotEmpty) ultima = max(ultima, settimana(sue.last.data));
+    risultato.add((
+      inizio: p.inizio,
+      durata: p.durata,
+      settimane: {
+        for (var s = ultima; s >= 1; s--)
+          s: [
+            for (final a in sue)
+              if (settimana(a.data) == s) a,
+          ],
+      },
+    ));
+  }
+  return risultato;
 }

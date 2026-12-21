@@ -67,6 +67,13 @@ final ThemeData temaBalance = ThemeData(
   // Sfondo di tutte le schermate.
   scaffoldBackgroundColor: coloreSfondo,
 
+  // Barra in alto delle pagine aperte sopra (diario): stesso colore dello
+  // sfondo, anche quando scorri.
+  appBarTheme: const AppBarTheme(
+    backgroundColor: coloreSfondo,
+    surfaceTintColor: Colors.transparent,
+  ),
+
   // Card: angoli arrotondati a 20, bordo sottile, niente ombra.
   // margin zero: la distanza tra le card la decidiamo noi (16) nelle schermate.
   cardTheme: CardThemeData(

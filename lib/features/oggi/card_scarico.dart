@@ -103,6 +103,7 @@ class CardScarico extends StatelessWidget {
                 giorni: schedaAttuale.giorni,
                 dataInizio: _oggi(),
                 durataSettimane: schedaAttuale.durataSettimane,
+                passate: schedaAttuale.passateCon(_oggi(), nuova: true),
                 sport: schedaAttuale.sport,
                 settimana: schedaAttuale.settimana,
                 giorniDal: schedaAttuale.giorniDal,

@@ -747,6 +747,7 @@ class _SchermataSchedaState extends State<SchermataScheda> {
     // Partiamo dai valori attuali.
     var durataTesto = '${schedaAttuale.durataSettimane}';
     var dataInizio = schedaAttuale.dataInizio;
+    var nuova = false;
 
     final chiaveModulo = GlobalKey<FormState>();
 
@@ -759,6 +760,7 @@ class _SchermataSchedaState extends State<SchermataScheda> {
           builder: (context, setStateFinestra) {
             return AlertDialog(
               title: const Text('Programmazione'),
+              scrollable: true,
               content: Form(
                 key: chiaveModulo,
                 child: Column(
@@ -778,6 +780,21 @@ class _SchermataSchedaState extends State<SchermataScheda> {
                         }
                         return null;
                       },
+                    ),
+                    CheckboxListTile(
+                      value: nuova,
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      title: const Text('È una nuova programmazione'),
+                      subtitle: const Text('Quella attuale resta nel diario'),
+                      onChanged: (valore) => setStateFinestra(() {
+                        nuova = valore ?? false;
+                        // Una nuova di solito parte oggi.
+                        final adesso = DateTime.now();
+                        dataInizio = nuova
+                            ? DateTime(adesso.year, adesso.month, adesso.day)
+                            : schedaAttuale.dataInizio;
+                      }),
                     ),
                     const SizedBox(height: 16),
                     // Data di inizio a sinistra, pulsante "Cambia" a destra.
@@ -830,12 +847,17 @@ class _SchermataSchedaState extends State<SchermataScheda> {
                       // Scheda nuova al posto della vecchia: STESSI giorni,
                       // nuova data e nuova durata.
                       // Se cambi data o durata lo scarico si azzera.
-                      final uguale = dataInizio == schedaAttuale.dataInizio &&
+                      final uguale = !nuova &&
+                          dataInizio == schedaAttuale.dataInizio &&
                           durata == schedaAttuale.durataSettimane;
                       schedaAttuale = Scheda(
                         giorni: schedaAttuale.giorni,
                         dataInizio: dataInizio,
                         durataSettimane: durata,
+                        passate: schedaAttuale.passateCon(
+                          dataInizio,
+                          nuova: nuova,
+                        ),
                         inizioScarico:
                             uguale ? schedaAttuale.inizioScarico : null,
                         scaricoRifiutato:
