@@ -12,6 +12,7 @@ Balance è l'app personale di Matteo (studente di Ingegneria Informatica, si all
 - Avvio in sviluppo: `flutter run -d chrome`
 - Test dall'iPhone (stessa WiFi): `flutter run -d web-server --web-hostname 0.0.0.0 --web-port 8080`, poi aprire `http://<IP-del-PC>:8080`
 - Analisi e test: `flutter analyze`, `flutter test`
+- Codice generato (freezed, json_serializable, drift): `dart run build_runner build --delete-conflicting-outputs`. I file `*.freezed.dart` e `*.g.dart` sono nel `.gitignore`: dopo un clone, o dopo aver cambiato i campi di una classe, va rilanciato.
 
 ## Funzioni (4 sezioni, barra di navigazione in basso)
 1. **Oggi**: check-in "Come stai oggi?" → suggerimento su come impostare l'allenamento del giorno (dalla scheda) con motivazione; spunta dell'allenamento fatto con i dati essenziali; se manca circa una settimana a un esame, promemoria a concentrarsi sullo studio.

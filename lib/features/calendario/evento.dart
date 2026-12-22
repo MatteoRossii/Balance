@@ -3,34 +3,31 @@
 //
 // Un evento ha un nome, un giorno e un tipo. Il giorno basta:
 // niente ora (per ora).
+//
+// Questa classe usa freezed: scriviamo solo i campi, e
+// `dart run build_runner build` genera in evento.freezed.dart
+// copyWith, ==, hashCode, toString e in evento.g.dart il JSON.
 // ============================================================
 
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+// "part" = questo file è completato da altri due file generati.
+// Se non esistono ancora, l'editor segna errore: lancia build_runner.
+part 'evento.freezed.dart';
+part 'evento.g.dart';
+
 // enum = elenco chiuso di valori. Un evento è un esame OPPURE un impegno.
+// Nel JSON finisce come testo: "esame" o "impegno" (come prima).
 enum TipoEvento { esame, impegno }
 
-class Evento {
-  final String nome;
-  final DateTime data; // solo giorno/mese/anno (ore a zero)
-  final TipoEvento tipo;
+@freezed
+abstract class Evento with _$Evento {
+  const factory Evento({
+    required String nome,
+    required DateTime data, // solo giorno/mese/anno (ore a zero)
+    required TipoEvento tipo,
+  }) = _Evento;
 
-  const Evento({required this.nome, required this.data, required this.tipo});
-
-  // --- SALVATAGGIO (JSON) ---
-  Map<String, dynamic> toJson() {
-    return {
-      'nome': nome,
-      'data': data.toIso8601String(),
-      // .name = il nome del valore come testo: "esame" o "impegno".
-      'tipo': tipo.name,
-    };
-  }
-
-  factory Evento.fromJson(Map<String, dynamic> json) {
-    return Evento(
-      nome: json['nome'] as String,
-      data: DateTime.parse(json['data'] as String),
-      // byName cerca il valore dell'enum con quel nome (errore se non esiste).
-      tipo: TipoEvento.values.byName(json['tipo'] as String),
-    );
-  }
+  // Il JSON è generato: legge/scrive nome, data (testo ISO) e tipo.
+  factory Evento.fromJson(Map<String, dynamic> json) => _$EventoFromJson(json);
 }

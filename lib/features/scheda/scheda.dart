@@ -1,4 +1,9 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
+
 import 'settimana.dart';
+
+part 'scheda.freezed.dart';
+part 'scheda.g.dart';
 
 // I muscoli dell'app: usati nel check-in e negli esercizi.
 const elencoMuscoli = [
@@ -17,54 +22,43 @@ const elencoMuscoli = [
 // Un blocco di serie uguali: es. "2 serie da 8 ripetizioni con 40 kg".
 // Un esercizio normale (4 × 8 con 60 kg) ha un blocco solo; un esercizio
 // con serie diverse (back-off, dropset, piramide) ne ha di più.
-class BloccoSerie {
-  final int serie;
-  final int ripetizioni;
-  final double carico; // in kg; 0 = corpo libero
+//
+// Le classi di dati usano freezed: scriviamo solo i campi e build_runner
+// genera copyWith, ==, toString e il JSON (vedi CLAUDE.md, "Comandi utili").
+// makeCollectionsUnmodifiable: false = le liste restano modificabili
+// (il codice fa .add e .remove su esercizi e giorni).
+@freezed
+abstract class BloccoSerie with _$BloccoSerie {
+  const BloccoSerie._();
 
-  const BloccoSerie({
-    required this.serie,
-    required this.ripetizioni,
-    this.carico = 0,
-  });
+  const factory BloccoSerie({
+    required int serie,
+    required int ripetizioni,
+    @Default(0) double carico, // in kg; 0 = corpo libero
+  }) = _BloccoSerie;
 
   // Kg totali sollevati dal blocco: serie × ripetizioni × carico.
   double volume() {
     return serie * ripetizioni * carico;
   }
 
-  Map<String, dynamic> toJson() {
-    return {'serie': serie, 'ripetizioni': ripetizioni, 'carico': carico};
-  }
-
-  factory BloccoSerie.fromJson(Map<String, dynamic> json) {
-    return BloccoSerie(
-      serie: json['serie'] as int,
-      ripetizioni: json['ripetizioni'] as int,
-      // Nel JSON 60.0 diventa 60: `num` accetta sia interi sia decimali,
-      // toDouble() lo riporta a double.
-      carico: (json['carico'] as num).toDouble(),
-    );
-  }
+  factory BloccoSerie.fromJson(Map<String, dynamic> json) =>
+      _$BloccoSerieFromJson(json);
 }
 
 // Un esercizio della scheda: es. T-bar, con i suoi blocchi di serie
 // (2 × 8 con 40 kg, poi 1 × 12 con 30 kg) e una nota facoltativa.
-class Esercizio {
-  final String nome;
-  final List<BloccoSerie> blocchi;
-  final String note; // es. "superset con curl"; '' = nessuna nota
+@Freezed(makeCollectionsUnmodifiable: false)
+abstract class Esercizio with _$Esercizio {
+  const Esercizio._();
 
-  final List<String> muscoli; // muscoli principali (da elencoMuscoli)
-  final bool multiarticolare; // muove più articolazioni (squat, panca...)
-
-  const Esercizio({
-    required this.nome,
-    required this.blocchi,
-    this.note = '',
-    this.muscoli = const [],
-    this.multiarticolare = false,
-  });
+  const factory Esercizio({
+    required String nome,
+    required List<BloccoSerie> blocchi,
+    @Default('') String note, // es. "superset con curl"; '' = nessuna nota
+    @Default([]) List<String> muscoli, // muscoli principali (elencoMuscoli)
+    @Default(false) bool multiarticolare, // squat, panca...
+  }) = _Esercizio;
 
   // Volume = kg totali sollevati: somma dei volumi dei blocchi.
   // Servirà nella sezione Progressi per il carico settimanale.
@@ -76,202 +70,111 @@ class Esercizio {
     return totale;
   }
 
-  // --- SALVATAGGIO (JSON) ---
-  // Trasforma l'esercizio in una "mappa" (etichetta → valore):
-  // il formato che si può scrivere come testo JSON e salvare.
-  Map<String, dynamic> toJson() {
-    return {
-      'nome': nome,
-      'blocchi': [for (final blocco in blocchi) blocco.toJson()],
-      'note': note,
-      'muscoli': muscoli,
-      'multiarticolare': multiarticolare,
-    };
-  }
-
-  // Il viaggio inverso: ricostruisce un esercizio da una mappa letta dal JSON.
-  // `factory` = un costruttore che prepara i valori e poi crea l'oggetto.
-  factory Esercizio.fromJson(Map<String, dynamic> json) {
-    final List<BloccoSerie> blocchi;
-    if (json.containsKey('blocchi')) {
-      // Formato nuovo: una mappa per ogni blocco.
-      blocchi = [
-        for (final mappa in json['blocchi'] as List)
-          BloccoSerie.fromJson(mappa as Map<String, dynamic>),
-      ];
-    } else {
-      // Formato VECCHIO (prima dei blocchi): serie, ripetizioni e carico
-      // stavano direttamente nell'esercizio. Diventano un blocco solo,
-      // così la scheda già salvata sul telefono non si perde.
-      blocchi = [BloccoSerie.fromJson(json)];
-    }
-    return Esercizio(
-      nome: json['nome'] as String,
-      blocchi: blocchi,
-      // Nei dati vecchi la nota non c'è: ?? '' = "se manca, vuota".
-      note: (json['note'] as String?) ?? '',
-      muscoli: (json['muscoli'] as List?)?.cast<String>() ?? const [],
-      multiarticolare: json['multiarticolare'] as bool? ?? false,
-    );
-  }
+  // Il JSON lo genera freezed. Prima, però, sistemiamo il formato VECCHIO
+  // (prima dei blocchi): serie, ripetizioni e carico stavano direttamente
+  // nell'esercizio. Diventano un blocco solo, così la scheda già salvata
+  // sul telefono non si perde.
+  factory Esercizio.fromJson(Map<String, dynamic> json) => _$EsercizioFromJson(
+        json.containsKey('blocchi') ? json : {...json, 'blocchi': [json]},
+      );
 }
 
 // Un giorno della scheda: es. giorno "A" con i suoi esercizi.
 // È il contenuto mostrato quando scegli A / B / C nella sezione Scheda.
-class GiornoAllenamento {
-  final String nome; // es. "A" oppure "Petto e tricipiti"
-  final String tipo;
-  final List<Esercizio> esercizi; // nell'ordine in cui si eseguono
-
+@Freezed(makeCollectionsUnmodifiable: false)
+abstract class GiornoAllenamento with _$GiornoAllenamento {
   // Nessun valore predefinito: un giorno ha sempre un nome e una lista
   // di esercizi (al limite vuota, ma MODIFICABILE: [] e non const []).
-  const GiornoAllenamento({
-    required this.nome,
-    required this.tipo,
-    required this.esercizi,
-  });
+  const factory GiornoAllenamento({
+    required String nome, // es. "A" oppure "Petto e tricipiti"
+    required String tipo,
+    required List<Esercizio> esercizi, // nell'ordine in cui si eseguono
+  }) = _GiornoAllenamento;
 
-  // --- SALVATAGGIO (JSON) ---
-  Map<String, dynamic> toJson() {
-    return {
-      'nome': nome,
-      'tipo': tipo,
-      // Ogni esercizio si trasforma da solo ("collection for").
-      'esercizi': [for (final esercizio in esercizi) esercizio.toJson()],
-    };
-  }
-
-  factory GiornoAllenamento.fromJson(Map<String, dynamic> json) {
-    return GiornoAllenamento(
-      nome: json['nome'] as String,
-      tipo: json['tipo'] as String,
-      // Lista nuova (quindi modificabile) con un Esercizio per ogni mappa.
-      esercizi: [
-        for (final mappa in json['esercizi'] as List)
-          Esercizio.fromJson(mappa as Map<String, dynamic>),
-      ],
-    );
-  }
+  factory GiornoAllenamento.fromJson(Map<String, dynamic> json) =>
+      _$GiornoAllenamentoFromJson(json);
 }
 
 // Una programmazione già chiusa: basta sapere quando è iniziata e quanto
 // doveva durare, le sedute stanno nel diario.
-class Periodo {
-  final DateTime inizio;
-  final int durata; // settimane
+@freezed
+abstract class Periodo with _$Periodo {
+  const factory Periodo(
+    DateTime inizio,
+    int durata, // settimane
+  ) = _Periodo;
 
-  const Periodo(this.inizio, this.durata);
-
-  Map<String, dynamic> toJson() =>
-      {'inizio': inizio.toIso8601String(), 'durata': durata};
-
-  factory Periodo.fromJson(Map<String, dynamic> json) => Periodo(
-        DateTime.parse(json['inizio'] as String),
-        json['durata'] as int,
-      );
+  factory Periodo.fromJson(Map<String, dynamic> json) =>
+      _$PeriodoFromJson(json);
 }
 
 // La scheda completa: i giorni (A, B, C...) e la durata della programmazione.
-class Scheda {
-  final List<GiornoAllenamento> giorni;
-  final DateTime dataInizio; // primo giorno della programmazione
-  final int durataSettimane; // es. 8 → "Settimana X di 8"
-  final List<Periodo> passate; // le programmazioni chiuse, dalla più vecchia
+// Il JSON di Scheda resta scritto a mano (toJson / fromJson qui sotto):
+// legge ancora i formati vecchi e salva sport e settimana come testi.
+// Per questo freezed qui NON lo genera (fromJson/toJson: false).
+@Freezed(makeCollectionsUnmodifiable: false, fromJson: false, toJson: false)
+abstract class Scheda with _$Scheda {
+  const Scheda._();
 
-  // Scarico: quando è iniziata l'ultima settimana di scarico (null = mai)
-  // e se hai rifiutato quella di fine programmazione.
-  final DateTime? inizioScarico;
-  final bool scaricoRifiutato;
+  const factory Scheda({
+    required List<GiornoAllenamento> giorni,
+    required DateTime dataInizio, // primo giorno della programmazione
+    required int durataSettimane, // es. 8 → "Settimana X di 8"
+    // Le programmazioni chiuse, dalla più vecchia.
+    @Default([]) List<Periodo> passate,
 
-  // Se lo scarico è mirato, il muscolo (null = tutta la scheda).
-  final String? muscoloScarico;
-  // Per ogni muscolo: fino a questa data l'indolenzimento non si conta più.
-  final Map<String, DateTime> azzeramenti;
+    // Scarico: quando è iniziata l'ultima settimana di scarico (null = mai)
+    // e se hai rifiutato quella di fine programmazione.
+    DateTime? inizioScarico,
+    @Default(false) bool scaricoRifiutato,
 
-  // La settimana tipo: 1 = lunedì ... 7 = domenica. Giorno assente = riposo.
-  // Vuota = non impostata: ogni giorno è di palestra.
-  final Map<int, Impegno> settimana;
-  final DateTime? giorniDal; // da quando vale
-  final DateTime? recuperoRifiutato; // la seduta saltata a cui hai detto no
-  // "Cambia attività": vale solo nel giorno cambioData.
-  // 'riposo', 'corsa' oppure 'palestra:Giorno B'.
-  final DateTime? cambioData;
-  final String? cambio;
+    // Se lo scarico è mirato, il muscolo (null = tutta la scheda).
+    String? muscoloScarico,
+    // Per ogni muscolo: fino a questa data l'indolenzimento non si conta più.
+    @Default({}) Map<String, DateTime> azzeramenti,
 
-  // Gli sport che pratichi.
-  final List<Sport> sport;
+    // Gli sport che pratichi.
+    @Default(Sport.pronti) List<Sport> sport,
 
-  const Scheda({
-    required this.giorni,
-    required this.dataInizio,
-    required this.durataSettimane,
-    this.passate = const [],
-    this.inizioScarico,
-    this.scaricoRifiutato = false,
-    this.muscoloScarico,
-    this.azzeramenti = const {},
-    this.sport = Sport.pronti,
-    this.settimana = const {},
-    this.giorniDal,
-    this.recuperoRifiutato,
-    this.cambioData,
-    this.cambio,
-  });
+    // La settimana tipo: 1 = lunedì ... 7 = domenica. Giorno assente =
+    // riposo. Vuota = non impostata: ogni giorno è di palestra.
+    @Default({}) Map<int, Impegno> settimana,
+    DateTime? giorniDal, // da quando vale
+    DateTime? recuperoRifiutato, // la seduta saltata a cui hai detto no
+    // "Cambia attività": vale solo nel giorno cambioData.
+    // 'riposo', 'corsa' oppure 'palestra:Giorno B'.
+    DateTime? cambioData,
+    String? cambio,
+  }) = _Scheda;
 
+  // copyWith (generato) = "la stessa scheda, ma con questi campi diversi".
+  // Anche copyWith(cambio: null) mette davvero null.
   Scheda conSettimana(Map<int, Impegno> nuova, DateTime dal) {
-    return _copia(settimana: nuova, giorniDal: dal);
+    return copyWith(settimana: nuova, giorniDal: dal);
   }
 
   // Togliere uno sport lo toglie anche dalla settimana.
   Scheda conSport(List<Sport> nuovi) {
-    return _copia(
+    return copyWith(
       sport: nuovi,
       settimana: {
         for (final voce in settimana.entries)
           if (nuovi.contains(voce.value.sport)) voce.key: voce.value,
       },
-      togliCambio: true,
+      cambioData: null,
+      cambio: null,
     );
   }
 
   Scheda conRecuperoRifiutato(DateTime saltato) {
-    return _copia(recuperoRifiutato: saltato);
+    return copyWith(recuperoRifiutato: saltato);
   }
 
   // scelta null = si torna alla settimana tipo.
   Scheda conCambio(DateTime giorno, String? scelta) {
-    return _copia(
-      cambioData: giorno,
-      cambio: scelta,
-      togliCambio: scelta == null,
-    );
-  }
-
-  Scheda _copia({
-    List<Sport>? sport,
-    Map<int, Impegno>? settimana,
-    DateTime? giorniDal,
-    DateTime? recuperoRifiutato,
-    DateTime? cambioData,
-    String? cambio,
-    bool togliCambio = false,
-  }) {
-    return Scheda(
-      giorni: giorni,
-      dataInizio: dataInizio,
-      durataSettimane: durataSettimane,
-      passate: passate,
-      inizioScarico: inizioScarico,
-      scaricoRifiutato: scaricoRifiutato,
-      muscoloScarico: muscoloScarico,
-      azzeramenti: azzeramenti,
-      sport: sport ?? this.sport,
-      settimana: settimana ?? this.settimana,
-      giorniDal: giorniDal ?? this.giorniDal,
-      recuperoRifiutato: recuperoRifiutato ?? this.recuperoRifiutato,
-      cambioData: togliCambio ? null : cambioData ?? this.cambioData,
-      cambio: togliCambio ? null : cambio ?? this.cambio,
-    );
+    return scelta == null
+        ? copyWith(cambioData: null, cambio: null)
+        : copyWith(cambioData: giorno, cambio: scelta);
   }
 
   // Una copia della scheda con lo scarico cambiato (il resto è uguale).
@@ -281,21 +184,11 @@ class Scheda {
     String? muscolo,
     Map<String, DateTime>? azzeramenti,
   }) {
-    return Scheda(
-      giorni: giorni,
-      dataInizio: dataInizio,
-      durataSettimane: durataSettimane,
-      passate: passate,
+    return copyWith(
       inizioScarico: inizio,
       scaricoRifiutato: rifiutato,
       muscoloScarico: muscolo,
       azzeramenti: azzeramenti ?? this.azzeramenti,
-      sport: sport,
-      settimana: settimana,
-      giorniDal: giorniDal,
-      recuperoRifiutato: recuperoRifiutato,
-      cambioData: cambioData,
-      cambio: cambio,
     );
   }
 

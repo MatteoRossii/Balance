@@ -6,6 +6,10 @@
 // ============================================================
 
 import 'package:balance/features/oggi/diario.dart'; // formattaKg
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'settimana.freezed.dart';
+part 'settimana.g.dart';
 
 // Uno sport: Palestra e Corsa sono pronti, gli altri li scrivi tu.
 class Sport {
@@ -37,11 +41,14 @@ class Sport {
 }
 
 // Cosa è previsto in un giorno: lo sport, e se si può saltare.
-class Impegno {
-  final Sport sport;
-  final bool facoltativo;
+@freezed
+abstract class Impegno with _$Impegno {
+  const Impegno._();
 
-  const Impegno(this.sport, {this.facoltativo = false});
+  const factory Impegno(
+    Sport sport, {
+    @Default(false) bool facoltativo,
+  }) = _Impegno;
 
   // In JSON: "palestra" oppure "corsa?" (il ? = facoltativo).
   String get codice => '${sport.id}${facoltativo ? '?' : ''}';
@@ -57,47 +64,24 @@ class Impegno {
 }
 
 // Una seduta di corsa o di un altro sport (la palestra sta nel diario).
-class SedutaFatta {
-  final DateTime data; // solo giorno/mese/anno
-  final String sport; // id dello sport
-  final double km; // solo corsa
-  final int minuti;
-  final int fatica; // 1-10, solo altri sport (0 = non indicata)
-  final String note;
+@freezed
+abstract class SedutaFatta with _$SedutaFatta {
+  const SedutaFatta._();
 
-  const SedutaFatta({
-    required this.data,
-    required this.minuti,
-    this.sport = 'corsa',
-    this.km = 0,
-    this.fatica = 0,
-    this.note = '',
-  });
+  const factory SedutaFatta({
+    required DateTime data, // solo giorno/mese/anno
+    required int minuti,
+    @Default('corsa') String sport, // id dello sport
+    @Default(0) double km, // solo corsa
+    @Default(0) int fatica, // 1-10, solo altri sport (0 = non indicata)
+    @Default('') String note,
+  }) = _SedutaFatta;
 
   String get riassunto => sport == 'corsa'
       ? '${formattaKg(km)} km · $minuti min'
       : '${km > 0 ? '${formattaKg(km)} km · ' : ''}'
           '$minuti min · fatica $fatica/10';
 
-  Map<String, dynamic> toJson() {
-    return {
-      'data': data.toIso8601String(),
-      'sport': sport,
-      'km': km,
-      'minuti': minuti,
-      'fatica': fatica,
-      'note': note,
-    };
-  }
-
-  factory SedutaFatta.fromJson(Map<String, dynamic> json) {
-    return SedutaFatta(
-      data: DateTime.parse(json['data'] as String),
-      sport: json['sport'] as String? ?? 'corsa',
-      km: (json['km'] as num).toDouble(),
-      minuti: json['minuti'] as int,
-      fatica: json['fatica'] as int? ?? 0,
-      note: json['note'] as String? ?? '',
-    );
-  }
+  factory SedutaFatta.fromJson(Map<String, dynamic> json) =>
+      _$SedutaFattaFromJson(json);
 }

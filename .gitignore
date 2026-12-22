@@ -43,3 +43,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# File generati da build_runner (freezed, json_serializable, drift)
+*.freezed.dart
+*.g.dart

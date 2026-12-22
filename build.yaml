@@ -1,0 +1,9 @@
+# Opzioni dei generatori (freezed / json_serializable).
+targets:
+  $default:
+    builders:
+      json_serializable:
+        options:
+          # toJson() trasforma in mappa anche gli oggetti annidati
+          # (es. gli esercizi dentro un giorno), come facevamo a mano.
+          explicit_to_json: true
