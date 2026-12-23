@@ -304,6 +304,26 @@ class CardAllenamento extends StatelessWidget {
     );
   }
 
+  // Tocchi la spunta verde: l'esercizio torna "da fare". Si toglie dalla
+  // bozza (che si risalva); se era l'ultimo, la bozza sparisce.
+  void _annulla(BuildContext context, EsercizioFatto fatto) {
+    final restanti = [
+      for (final f in bozza!.fatti)
+        if (f.posto != fatto.posto) f,
+    ];
+    if (restanti.isEmpty) {
+      bozzaOggi = null;
+      cancellaBozza();
+    } else {
+      bozzaOggi = bozza!.copyWith(fatti: restanti);
+      salvaBozza(bozzaOggi!);
+    }
+    onCambiato();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Esercizio segnato di nuovo da fare')),
+    );
+  }
+
   // "Salva allenamento": la bozza diventa una riga nel diario, i kg della
   // scheda salgono (solo se sono saliti) e la bozza si cancella.
   void _salvaAllenamento(BuildContext context, BozzaAllenamento daSalvare) {
@@ -481,6 +501,8 @@ class CardAllenamento extends StatelessWidget {
                           giorno.esercizi[i],
                         ) !=
                         null,
+                onAnnulla: () =>
+                    _annulla(context, fattoDi(giorno.esercizi[i])!),
                 onTap: () {
                   final fatto = fattoDi(giorno.esercizi[i]);
                   _apriEsercizio(

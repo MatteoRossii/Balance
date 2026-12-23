@@ -74,6 +74,7 @@ class RiquadroEsercizio extends StatelessWidget {
     required this.fatto,
     required this.inAumento,
     required this.onTap,
+    this.onAnnulla,
   });
 
   final int numero;
@@ -81,6 +82,8 @@ class RiquadroEsercizio extends StatelessWidget {
   final EsercizioFatto? fatto; // null = ancora da fare
   final bool inAumento;
   final VoidCallback onTap;
+  // Toccando la spunta verde: l'esercizio torna "da fare" (null = non si può).
+  final VoidCallback? onAnnulla;
 
   @override
   Widget build(BuildContext context) {
@@ -98,79 +101,101 @@ class RiquadroEsercizio extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            // Meno spazio a sinistra e in verticale: lo recupera il padding
+            // attorno al cerchio, così l'area da toccare è più grande (44).
+            padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
             child: Row(
               children: [
-                Container(
-                  width: 28,
-                  height: 28,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: completato ? coloreAccento : coloreCard,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: completato ? coloreAccento : coloreBordo,
+                // Il cerchio con la spunta è un pulsante a sé: se è verde,
+                // toccarlo annulla "Fatto" (il resto del riquadro riapre
+                // l'esercizio per correggerlo).
+                GestureDetector(
+                  onTap: completato ? onAnnulla : onTap,
+                  behavior: HitTestBehavior.opaque,
+                  child: Semantics(
+                    button: completato && onAnnulla != null,
+                    label: completato ? 'Annulla esercizio fatto' : null,
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Container(
+                        width: 28,
+                        height: 28,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: completato ? coloreAccento : coloreCard,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: completato ? coloreAccento : coloreBordo,
+                          ),
+                        ),
+                        child: completato
+                            ? const Icon(Icons.check,
+                                size: 18, color: Colors.white)
+                            : Text(
+                                '$numero',
+                                style: testi.labelLarge?.copyWith(
+                                  color: coloreAccentoScuro,
+                                ),
+                              ),
+                      ),
                     ),
                   ),
-                  child: completato
-                      ? const Icon(Icons.check, size: 18, color: Colors.white)
-                      : Text(
-                          '$numero',
-                          style: testi.labelLarge?.copyWith(
-                            color: coloreAccentoScuro,
-                          ),
-                        ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 4),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        fatto?.nome ?? esercizio.nome,
-                        style: testi.titleMedium?.copyWith(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      if (completato) ...[
-                        if (fatto!.alPostoDi.isNotEmpty)
-                          Text('Al posto di ${fatto!.alPostoDi}',
-                              style: grigio),
-                        Text(fatto!.riassunto, style: grigio),
-                      ] else
-                        for (final blocco in esercizio.blocchi)
-                          Row(
-                            children: [
-                              Text(
-                                '${blocco.serie} × ${blocco.ripetizioni}',
-                                style: grigio,
-                              ),
-                              const SizedBox(width: 12),
-                              Text(
-                                '${formattaKg(blocco.carico)} kg',
-                                style: testi.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              if (inAumento) ...[
-                                const SizedBox(width: 4),
-                                const Icon(
-                                  Icons.arrow_upward,
-                                  size: 16,
-                                  color: coloreAccento,
-                                  semanticLabel: 'Aumento di carico suggerito',
-                                ),
-                              ],
-                            ],
-                          ),
-                      if (!completato && esercizio.note.isNotEmpty)
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          esercizio.note,
-                          style: grigio?.copyWith(fontStyle: FontStyle.italic),
+                          fatto?.nome ?? esercizio.nome,
+                          style: testi.titleMedium?.copyWith(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                    ],
+                        const SizedBox(height: 4),
+                        if (completato) ...[
+                          if (fatto!.alPostoDi.isNotEmpty)
+                            Text('Al posto di ${fatto!.alPostoDi}',
+                                style: grigio),
+                          Text(fatto!.riassunto, style: grigio),
+                        ] else
+                          for (final blocco in esercizio.blocchi)
+                            Row(
+                              children: [
+                                Text(
+                                  '${blocco.serie} × ${blocco.ripetizioni}',
+                                  style: grigio,
+                                ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  '${formattaKg(blocco.carico)} kg',
+                                  style: testi.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                if (inAumento) ...[
+                                  const SizedBox(width: 4),
+                                  const Icon(
+                                    Icons.arrow_upward,
+                                    size: 16,
+                                    color: coloreAccento,
+                                    semanticLabel:
+                                        'Aumento di carico suggerito',
+                                  ),
+                                ],
+                              ],
+                            ),
+                        if (!completato && esercizio.note.isNotEmpty)
+                          Text(
+                            esercizio.note,
+                            style:
+                                grigio?.copyWith(fontStyle: FontStyle.italic),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
                 if (!completato)
