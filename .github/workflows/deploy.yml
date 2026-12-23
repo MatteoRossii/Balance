@@ -27,8 +27,7 @@ jobs:
           flutter-version: 3.27.4
           channel: stable
       - run: flutter pub get
-      # I file *.freezed.dart e *.g.dart non sono su GitHub (.gitignore):
-      # vanno generati qui prima della build.
+      # Ricrea i file *.freezed.dart e *.g.dart, che non sono su Git
       - run: dart run build_runner build --delete-conflicting-outputs
       # --no-web-resources-cdn: CanvasKit (il motore grafico, ~7 MB) viene
       # servito dal nostro sito invece che dai server di Google, così finisce
