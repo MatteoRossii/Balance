@@ -118,7 +118,8 @@ class CardRiposo extends StatelessWidget {
           Text(
             'Domani: ${domani.sport.nome}'
             '${domani.facoltativo ? ' (facoltativa)' : ''}.',
-            style: testi.bodyMedium?.copyWith(color: coloreTestoSecondario),
+            style: testi.bodyMedium
+                ?.copyWith(color: context.colori.testoSecondario),
           ),
         ],
         const SizedBox(height: 8),

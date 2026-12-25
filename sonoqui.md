@@ -2,8 +2,8 @@
 
 > **Per Claude:** leggi questo file all'inizio di ogni sessione, insieme a `CLAUDE.md`.
 > Aggiornalo alla fine di ogni sessione (o quando Matteo lo chiede).
-> Ultimo aggiornamento: **21/12/2026** (sostituzione esercizio, vedi Decisioni).
-> **Progressi P2 (diario con note) fatto il 16/12**, provato da Matteo. **Prossimo: P3**, grafico dei kg (vedi §3).
+> Ultimo aggiornamento: **25/12/2026** (allineato ai commit fino al 23/12).
+> **Progressi P1, P2 e P3 (grafico dei kg) fatti.** **Prossimo: prove sull'iPhone, poi P4** (corsa), vedi §3.
 > Fatto il 7/12: **tastiera iPhone**, **suggerimento di aumento carico**, **6b: catalogo esercizi**. Fatto l'8/12 (da provare su iPhone, codice non spiegato a Matteo): 6c, 6d, settimana per sport, sport a scelta.
 > **Calendario completo l'11/12** (tutti e 5 i passi, provato da Matteo nel browser, vedi Decisioni "Calendario"). Il codice del Calendario **non è stato spiegato riga per riga** (molte parti fatte con "fai tu"). 
 > Dal 28/11 Matteo ha attivato lo stile **caveman** (risposte asciutte): stesso metodo, meno parole di contorno.
@@ -188,6 +188,10 @@ Il metodo usato finora gli è piaciuto e va mantenuto **identico**:
 
 - **Diario, aspetto** (21/12): titolo 28, `SegmentedButton` per lo sport, una card per programmazione ("In corso" aperta, terminate chiuse), un cerchio con la sigla del giorno per ogni seduta. `appBarTheme` color sfondo in `tema.dart`.
 
+- **freezed + json_serializable** (22/12, commit `a0ccf7e`): le classi dei dati (scheda, diario, check-in, da fare, evento, settimana) usano codice generato; al posto del "ricreare a mano l'oggetto" c'è `copyWith`. `build.yaml` ha `explicit_to_json: true`. `*.freezed.dart` e `*.g.dart` sono nel `.gitignore` (tranne `database.g.dart`, già tracciato) e la CI li rigenera. Dopo un clone o dopo aver cambiato i campi: `dart run build_runner build --delete-conflicting-outputs`. Codice non ancora spiegato a Matteo (non risulta).
+- **Annulla esercizio fatto** (23/12, commit `146d8e7`): toccando la spunta verde in Oggi l'esercizio torna "da fare" (si toglie dalla bozza; se era l'ultimo, la bozza sparisce). Vale solo prima di "Salva allenamento".
+- **Nuova grafica** (25/12, idee di Matteo, ispirata ad Apple Fitness; "fai tu", **codice non spiegato**): tema chiaro/scuro con selettore "Aspetto" in Progressi (`shared_preferences`, etichetta `'tema'`, non nel backup); colori in `Colori.chiaro`/`scuro`, letti con `context.colori` (sostituiscono le costanti `colore…`). Nuova Oggi: titolo "Oggi", riquadri "Da fare" + prossimo esame (`oggi/riquadri_oggi.dart`), esame **sempre visibile** (sostituisce "solo nei 7 giorni prima"), impegni in una riga sopra, tocco sull'esame → Calendario. Provata con immagini generate nei test (320 e 390), **non nel browser né su iPhone**.
+
 ### Concetti Dart/Flutter già spiegati
 `ListView`/`children`, widget e `child`, `const`, `final` vs `var`, collection `for`/`if`/`if-else`, spread `...[ ]`, `Card`, `Padding`, `EdgeInsets` (`all`, `only`, `symmetric`), `Column`, `Row`, `Expanded`, `crossAxisAlignment`, `mainAxisSize`, `SizedBox`, `Divider`, `Container` + `BoxDecoration` (colore, `borderRadius`, `BoxShape.circle`), interpolazione, `style` + `copyWith` + `?.`, `textAlign`, `maxLines`, `letterSpacing`, `TextDecoration.lineThrough`, getter (anche corti con `=>`), `if`/`else`/`==`/`!=`/`||`/`&&`/`!`/`return`, `? :`, `switch` con `=>`, `setState`, liste (`add`, `addAll`, `remove`, `removeWhere`, `indexOf`, `lista[i] = x`, `length - 1`, `.first`, `toList`, `join`), `Set` (`add`, `remove`, `contains`, `clear`), `required`, parametri facoltativi `[ ]`, tipi con `?`, `null`, `??`, `!`, metodi `void`, funzioni/metodi che restituiscono `String` o `Widget`, passare funzioni (`VoidCallback`, `() => f(x)`), `showDialog`/`AlertDialog` (`alignment`, `scrollable`), `Navigator.pop`, `TextField`/`TextFormField` (`onChanged`, `initialValue`, `keyboardType`, `textCapitalization`), `Form`/`GlobalKey`/`validator`/`validate()`, `tryParse`, `replaceAll`, `trim`, `isEmpty`/`isNotEmpty`, `InkWell`, `clipBehavior`, `IconButton` (`.filledTonal`, `tooltip`, `visualDensity`), `styleFrom` (`TextButton`, `SegmentedButton`), tema (`segmentedButtonTheme`), `colorScheme`, `StatefulBuilder`, `async`/`await`/`Future`, `showDatePicker`, `DateTime`, `bool`, `SegmentedButton` (`<int>`, `<bool>`, `emptySelectionAllowed`, label con `Column`), `Wrap`, `FilterChip`, `Chip`, `Checkbox`, `Map<String, dynamic>`, JSON (`jsonEncode`/`jsonDecode`, `toJson`/`fromJson`, `factory`, `as`), `try/catch`, `initState`, `SnackBar`, pulsante disattivato con `onPressed: null`, `disabledBackgroundColor`, `TextEditingController` (`text:`), `for` con contatore `for (var i = 0; ...)`, liste dentro liste (`lista[i][j]`), `List.filled`, `%` (resto della divisione), `ObjectKey`, funzione locale dentro un metodo (anche con valore di ritorno `Widget`) (`campiBlocco`), `final` assegnato in `if/else`, oggetti immutabili che restituiscono una copia (`conEsercizio`), `shared_preferences.remove`, compatibilità del JSON vecchio (`containsKey`, `?? ''`), `Clipboard.setData`/`getData`, `FormatException` con `throw`/`on ... catch`, `JsonEncoder.withIndent`, export condizionale (`export ... if (dart.library.js_interop)`), `Navigator.push`/`MaterialPageRoute`, `AppBar`, record `(a, b)` con `.$1`, `sort`/`compareTo`, `putIfAbsent`, `.entries`, `ListTile`, `is`/`as`, migrazione del database (`schemaVersion`, `onUpgrade`). Non spiegati nel codice ma raccontati a parole: service worker / cache offline-first, CanvasKit, CDN, GitHub Actions (`workflow_dispatch`, `concurrency`).
 Spiegati solo di sfuggita: `num`/`toDouble()`, `WidgetsFlutterBinding.ensureInitialized()`.
@@ -213,12 +217,16 @@ Verificato su iPhone il 4/12.
 Elenco per settimana, dettaglio toccando la data, note per esercizio scritte durante l'allenamento (vedi Decisioni "Diario, P2"). 40 test verdi.
 
 ### ▶ Adesso
-1. ~~Consiglio (6a)~~, ~~6b~~, ~~6c~~, ~~6d~~, ~~settimana per sport~~, ~~sport a scelta~~ fatti (6c/6d/sport **da provare sull'iPhone**, codice da spiegare a Matteo quando vuole).
-2. ~~**Calendario**~~ **fatto l'11/12** (5 passi, vedi Decisioni "Calendario"), compreso il riquadro eventi in Oggi.
-3. ~~Progressi P1~~ **fatto il 12/12**. ~~P2~~ **fatto il 16/12**. **Prossimo: P3** grafico kg. Poi, da scegliere: P4 corsa, dolore anomalo (§5 di `regole.md`), spiegare a Matteo il codice di 6c/6d/sport/Calendario. Ricordare: provare sull'iPhone 6c/6d/sport, riquadri in Oggi e Progressi.
+Fatti: 6a→6d, settimana per sport, sport a scelta, Calendario, Progressi P1→P3, diario rifatto, programmazioni archiviate, sostituzione esercizio, freezed, annulla esercizio fatto.
+
+1. **Provare sull'iPhone** (non risultano prove): nuova Oggi e tema scuro, 6c/6d, settimana e sport, riquadri eventi in Oggi, Calendario, Progressi, note nel diario, sostituzione esercizio (mai provata nemmeno nel browser), annulla esercizio fatto. **Fare "Copia backup" prima di un push che cambia il database.**
+2. **P4, corsa in Progressi** (da chiarire come raggruppare le distanze, vedi Decisioni "Progressi, struttura").
+3. **Dolore anomalo** (§5 di `regole.md`).
+4. Quando Matteo vuole: spiegare il codice di scarico, sport, Calendario, sostituzione, freezed.
 
 ### Più avanti
-- **Progressi**: struttura decisa l'11/12, vedi Decisioni "Progressi, struttura" (P1→P4). P1 e P2 fatti, prossimo **P3**.
+- **Progressi**: struttura decisa l'11/12, vedi Decisioni "Progressi, struttura" (P1→P4). Manca solo **P4**.
+- **Scarico per la corsa**: non fatto.
 - ~~Export/import JSON~~ → **fatto il 4/12** (copia/incolla, vedi Decisioni "Backup dei dati"). Possibili miglioramenti futuri: backup su **file** o con il foglio di condivisione di iOS; ricordare a Matteo di fare il backup ogni tanto.
 - **Numero di versione dell'app** visibile (es. in fondo a Progressi): proposto a Matteo il 2/12 per capire sul telefono se sta usando la versione nuova o quella in cache; non ancora deciso.
 - **Correggere un allenamento già salvato in diario** (finché non premi "Salva allenamento" invece si può): da valutare.

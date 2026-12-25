@@ -122,7 +122,7 @@ class CardScarico extends StatelessWidget {
     }
 
     return Card(
-      color: coloreVerdeChiaro,
+      color: context.colori.verdeChiaro,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
         child: Column(
@@ -166,7 +166,7 @@ class CardIndolenzimento extends StatelessWidget {
     const config = ConfigRegole();
 
     return Card(
-      color: coloreVerdeChiaro,
+      color: context.colori.verdeChiaro,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
         child: Column(

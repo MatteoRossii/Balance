@@ -30,7 +30,8 @@ Riferimento: https://claude.ai/artifact/TBZUWAQA5rn7J1NQTNkHdN (4 schermate iPho
 - Font: Inter. Titolo pagina 28 grassetto, titoli card 17 semibold, testo 14-15.
 - Card con angoli arrotondati 20, padding 20, spazio tra blocchi 16; pulsanti alti almeno 48 con angoli 14.
 - Barra di navigazione in basso (Material 3 `NavigationBar`): Oggi, Scheda, Calendario, Progressi.
-- **Oggi**: "Bentornato in Balance" + data; check-in "Come ti senti oggi?" (scala 1-5: Distrutto, Stanco, Normale, Bene, Al top), "Hai dolori muscolari?" Sì/No, se Sì scelta multipla dei muscoli (Petto, Schiena, Spalle, Bicipiti, Tricipiti, Addome, Quadricipiti, Femorali, Glutei, Polpacci), pulsante "Salva check-in"; card "Il consiglio di oggi"; card "Allenamento di oggi" con "Segna come fatto"; promemoria esame.
+- **Tema** chiaro o scuro, scelto dall'utente in Progressi (Auto/Chiaro/Scuro). I colori sopra sono quelli chiari; lo scuro è in stile Apple Fitness (sfondo nero, card `#1C1C1E`, verde `#2FD6A8`). Nei widget usare `context.colori` (`lib/comune/tema.dart`), mai colori fissi.
+- **Oggi**: data + "Oggi"; check-in "Come ti senti oggi?" (scala 1-5), "Hai dolori muscolari?" Sì/No con scelta dei muscoli (fatto il check-in resta solo il cerchio con la spunta accanto al titolo); impegni del giorno; due riquadri affiancati, "Da fare" e prossimo esame con i giorni mancanti (arancio e "Concentrati sullo studio" negli ultimi 7 giorni); sotto l'allenamento di oggi.
 - **Scheda**: settimana X di N con barra di avanzamento, selettore giorni A/B/C, elenco esercizi (serie × ripetizioni, kg), "+ Aggiungi esercizio", allegato scheda originale.
 - **Calendario**: mese con esami evidenziati e oggi cerchiato, elenco "Prossimi esami", "+ Aggiungi esame".
 - **Progressi**: allenamenti della settimana, settimane di programmazione, card Scarico (fine programmazione, giorni di indolenzimento di fila), grafico squat, tempi 5 km.

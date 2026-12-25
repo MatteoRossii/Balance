@@ -38,6 +38,7 @@ Future<void> main() async {
   try {
     // Solo la prima volta: porta in SQLite i dati salvati prima.
     await copiaDatiVecchi();
+    temaScelto.value = await caricaTema();
 
     // Se c'è una scheda salvata, diventa la scheda attuale;
     // altrimenti (prima apertura) resta quella vuota.
@@ -87,13 +88,23 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Si ridisegna quando cambi tema da Progressi.
+    return ValueListenableBuilder(
+      valueListenable: temaScelto,
+      builder: (context, tema, _) => _app(tema),
+    );
+  }
+
+  Widget _app(ThemeMode tema) {
     return MaterialApp(
       // Toglie il nastro "DEBUG" in alto a destra durante lo sviluppo.
       debugShowCheckedModeBanner: false,
       // Nome che compare nella scheda del browser.
       title: 'BALANCE',
       // Colori e stile: sono definiti in lib/tema.dart.
-      theme: temaBalance,
+      theme: temaChiaro,
+      darkTheme: temaScuro,
+      themeMode: tema, // Automatico = segue l'iPhone
       // ---- LINGUA: tutta l'app in italiano ----
       // I "delegates" sono i dizionari con le traduzioni dei testi di
       // sistema: Material (calendario, pulsanti), widget base, Cupertino.
@@ -160,7 +171,10 @@ class _NavigazioneState extends State<Navigazione> {
             // altrimenti ancora il testo segnaposto.
             // `? :` è un if/else in forma breve: condizione ? se vero : se falso
             child: switch (_indiceSelezionato) {
-              0 => const SchermataOggi(),
+              0 => SchermataOggi(
+                  onApriCalendario: () =>
+                      setState(() => _indiceSelezionato = 2),
+                ),
               1 => const SchermataScheda(),
               2 => const SchermataCalendario(),
               3 => const SchermataProgressi(),
@@ -216,7 +230,7 @@ class _BarraInBasso extends StatelessWidget {
     final mancante = spazioSicuroInBasso() - giaRiservato;
 
     return Container(
-      color: coloreCard,
+      color: context.colori.card,
       padding: EdgeInsets.only(bottom: mancante > 0 ? mancante : 0),
       child: child,
     );

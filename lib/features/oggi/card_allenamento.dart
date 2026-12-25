@@ -119,7 +119,7 @@ class CardAllenamento extends StatelessWidget {
               if (sostituto != null)
                 Text(
                   'Al posto di ${esercizio.nome}',
-                  style: const TextStyle(color: coloreTestoSecondario),
+                  style: TextStyle(color: context.colori.testoSecondario),
                 ),
               TextButton.icon(
                 icon: const Icon(Icons.swap_horiz),
@@ -151,22 +151,22 @@ class CardAllenamento extends StatelessWidget {
               if (sostituto == null && esercizio.note.isNotEmpty)
                 Text(
                   esercizio.note,
-                  style: const TextStyle(
-                    color: coloreTestoSecondario,
+                  style: TextStyle(
+                    color: context.colori.testoSecondario,
                     fontStyle: FontStyle.italic,
                   ),
                 ),
               if (ultima != null)
                 Text(
                   'Ultima volta: ${ultima.riassunto}',
-                  style: const TextStyle(color: coloreTestoSecondario),
+                  style: TextStyle(color: context.colori.testoSecondario),
                 ),
               if (daProvare != null)
                 Text(
                   '↑ Aumento di carico suggerito: '
                   '${daProvare.map((kg) => '${formattaKg(kg)} kg').join('  +  ')}',
-                  style: const TextStyle(
-                    color: coloreAccentoScuro,
+                  style: TextStyle(
+                    color: context.colori.accentoScuro,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -178,8 +178,8 @@ class CardAllenamento extends StatelessWidget {
                   esercizio.blocchi.length > 1
                       ? 'Blocco ${j + 1} · ${esercizio.blocchi[j].serie} × ${esercizio.blocchi[j].ripetizioni}'
                       : '${esercizio.blocchi[j].serie} × ${esercizio.blocchi[j].ripetizioni}',
-                  style: const TextStyle(
-                    color: coloreTesto,
+                  style: TextStyle(
+                    color: context.colori.testo,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -457,14 +457,14 @@ class CardAllenamento extends StatelessWidget {
                       value: numeroFatti / giorno.esercizi.length,
                       minHeight: 6,
                       borderRadius: BorderRadius.circular(3),
-                      backgroundColor: coloreVerdeChiaro,
+                      backgroundColor: context.colori.verdeChiaro,
                     ),
                   ),
                   const SizedBox(width: 12),
                   Text(
                     '$numeroFatti di ${giorno.esercizi.length}',
                     style: testi.bodyMedium?.copyWith(
-                      color: coloreTestoSecondario,
+                      color: context.colori.testoSecondario,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -478,7 +478,7 @@ class CardAllenamento extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: coloreVerdeChiaro,
+                  color: context.colori.verdeChiaro,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(consiglio!, style: testi.bodyMedium),
@@ -488,7 +488,8 @@ class CardAllenamento extends StatelessWidget {
             if (giorno.esercizi.isEmpty)
               Text(
                 'Nessun esercizio. Aggiungili nella sezione Scheda.',
-                style: testi.bodyMedium?.copyWith(color: coloreTestoSecondario),
+                style: testi.bodyMedium
+                    ?.copyWith(color: context.colori.testoSecondario),
               ),
             for (var i = 0; i < giorno.esercizi.length; i++)
               RiquadroEsercizio(
@@ -533,7 +534,7 @@ class CardAllenamento extends StatelessWidget {
                   child: Text(
                     'Tocca un esercizio per registrarlo al termine.',
                     style: testi.bodyMedium?.copyWith(
-                      color: coloreTestoSecondario,
+                      color: context.colori.testoSecondario,
                     ),
                   ),
                 ),

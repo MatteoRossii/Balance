@@ -88,8 +88,8 @@ class _CardAndamentoState extends State<CardAndamento> {
                 alignment: WrapAlignment.center,
                 spacing: 20,
                 children: [
-                  _legenda(coloreAccento, 'Allenamento'),
-                  _legenda(coloreImpegno, 'Scarico'),
+                  _legenda(context.colori.accento, 'Allenamento'),
+                  _legenda(context.colori.impegno, 'Scarico'),
                 ],
               ),
             ],
@@ -102,7 +102,7 @@ class _CardAndamentoState extends State<CardAndamento> {
   // Il riquadro verde chiaro con l'esercizio scelto: toccandolo si cerca.
   Widget _menu(List<String> nomi, String scelto) {
     return Material(
-      color: coloreVerdeChiaro,
+      color: context.colori.verdeChiaro,
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -112,9 +112,9 @@ class _CardAndamentoState extends State<CardAndamento> {
           child: Row(
             children: [
               Expanded(child: Text(scelto, overflow: TextOverflow.ellipsis)),
-              const Icon(
+              Icon(
                 Icons.search,
-                color: coloreAccentoScuro,
+                color: context.colori.accentoScuro,
                 semanticLabel: 'Cerca esercizio',
               ),
             ],
@@ -170,16 +170,16 @@ class _CardAndamentoState extends State<CardAndamento> {
 
   // Coppa a sinistra, peso in grande e data sotto.
   Widget _riquadroRecord((double, int, DateTime) record) {
-    const colore = colorePromemoriaTesto;
+    final colore = context.colori.promemoriaTesto;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: colorePromemoriaSfondo,
+        color: context.colori.promemoriaSfondo,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
-          const Icon(Icons.emoji_events, color: colore, size: 32),
+          Icon(Icons.emoji_events, color: colore, size: 32),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -187,7 +187,7 @@ class _CardAndamentoState extends State<CardAndamento> {
               children: [
                 Text(
                   '${formattaKg(record.$1)} kg × ${record.$2}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: colore,
@@ -195,7 +195,7 @@ class _CardAndamentoState extends State<CardAndamento> {
                 ),
                 Text(
                   'Record · ${_giorno(record.$3)}',
-                  style: const TextStyle(fontSize: 13, color: colore),
+                  style: TextStyle(fontSize: 13, color: colore),
                 ),
               ],
             ),
@@ -209,10 +209,10 @@ class _CardAndamentoState extends State<CardAndamento> {
   Widget _invito(bool senzaEsercizi) {
     return Column(
       children: [
-        const CircleAvatar(
+        CircleAvatar(
           radius: 28,
-          backgroundColor: coloreVerdeChiaro,
-          child: Icon(Icons.bar_chart, color: coloreAccento, size: 30),
+          backgroundColor: context.colori.verdeChiaro,
+          child: Icon(Icons.bar_chart, color: context.colori.accento, size: 30),
         ),
         const SizedBox(height: 12),
         Text(
@@ -220,7 +220,7 @@ class _CardAndamentoState extends State<CardAndamento> {
               ? 'Aggiungi i tuoi esercizi nella sezione Scheda.'
               : 'Salva un allenamento da Oggi per vedere i tuoi carichi.',
           textAlign: TextAlign.center,
-          style: const TextStyle(color: coloreTestoSecondario),
+          style: TextStyle(color: context.colori.testoSecondario),
         ),
       ],
     );
@@ -294,7 +294,8 @@ class _CardAndamentoState extends State<CardAndamento> {
                   : (barra.$1 / massimo * altezzaMassima)
                       .clamp(8, altezzaMassima),
               decoration: BoxDecoration(
-                color: barra.$2 ? coloreImpegno : coloreAccento,
+                color:
+                    barra.$2 ? context.colori.impegno : context.colori.accento,
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
@@ -303,7 +304,7 @@ class _CardAndamentoState extends State<CardAndamento> {
               width: 44,
               height: 8,
               decoration: BoxDecoration(
-                color: coloreBordo,
+                color: context.colori.bordo,
                 borderRadius: BorderRadius.circular(4),
               ),
             ),
@@ -312,7 +313,7 @@ class _CardAndamentoState extends State<CardAndamento> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
-              color: oggi ? coloreVerdeChiaro : null,
+              color: oggi ? context.colori.verdeChiaro : null,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
@@ -320,7 +321,9 @@ class _CardAndamentoState extends State<CardAndamento> {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: oggi ? FontWeight.bold : FontWeight.normal,
-                color: oggi ? coloreAccentoScuro : coloreTestoSecondario,
+                color: oggi
+                    ? context.colori.accentoScuro
+                    : context.colori.testoSecondario,
               ),
             ),
           ),

@@ -14,7 +14,7 @@ import 'card_scarico.dart';
 import 'package:balance/features/scheda/scheda.dart';
 import 'package:balance/features/scheda/settimana.dart';
 import 'stile_allenamento.dart'; // GiornoAllenamento
-import 'da_fare.dart';
+import 'riquadri_oggi.dart';
 import 'diario.dart';
 import 'regole.dart';
 import 'package:balance/features/calendario/evento.dart';
@@ -33,7 +33,10 @@ const _nomiSensazioni = [
 
 // StatefulWidget: la schermata deve ricordare le scelte del check-in.
 class SchermataOggi extends StatefulWidget {
-  const SchermataOggi({super.key});
+  const SchermataOggi({super.key, this.onApriCalendario});
+
+  // Toccando il riquadro dell'esame si passa alla sezione Calendario.
+  final VoidCallback? onApriCalendario;
 
   @override
   State<SchermataOggi> createState() => _SchermataOggiState();
@@ -72,7 +75,7 @@ class _SchermataOggiState extends State<SchermataOggi> {
         final testi = Theme.of(context).textTheme;
         // Stile delle due "etichette" di sezione: piccole, grigie, maiuscole.
         final stileEtichetta = testi.labelMedium?.copyWith(
-          color: coloreTestoSecondario,
+          color: context.colori.testoSecondario,
           letterSpacing: 0.8,
         );
         return AlertDialog(
@@ -86,7 +89,8 @@ class _SchermataOggiState extends State<SchermataOggi> {
               // Data, sotto il titolo.
               Text(
                 dataEstesa(checkIn.data),
-                style: testi.bodyMedium?.copyWith(color: coloreTestoSecondario),
+                style: testi.bodyMedium
+                    ?.copyWith(color: context.colori.testoSecondario),
               ),
               const SizedBox(height: 20),
 
@@ -99,7 +103,7 @@ class _SchermataOggiState extends State<SchermataOggi> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: coloreVerdeChiaro,
+                  color: context.colori.verdeChiaro,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Row(
@@ -109,14 +113,14 @@ class _SchermataOggiState extends State<SchermataOggi> {
                       width: 52,
                       height: 52,
                       alignment: Alignment.center,
-                      decoration: const BoxDecoration(
-                        color: coloreAccento,
+                      decoration: BoxDecoration(
+                        color: context.colori.accento,
                         shape: BoxShape.circle,
                       ),
                       child: Text(
                         '${checkIn.sensazione}',
                         style: testi.headlineSmall?.copyWith(
-                          color: Colors.white,
+                          color: context.colori.suAccento,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -130,13 +134,13 @@ class _SchermataOggiState extends State<SchermataOggi> {
                             _nomiSensazioni[checkIn.sensazione - 1],
                             style: testi.titleLarge?.copyWith(
                               fontWeight: FontWeight.w600,
-                              color: coloreAccentoScuro,
+                              color: context.colori.accentoScuro,
                             ),
                           ),
                           Text(
                             'livello di energia, da 1 a 5',
                             style: testi.bodySmall?.copyWith(
-                              color: coloreTestoSecondario,
+                              color: context.colori.testoSecondario,
                             ),
                           ),
                         ],
@@ -159,9 +163,9 @@ class _SchermataOggiState extends State<SchermataOggi> {
                     for (final muscolo in checkIn.muscoliDoloranti)
                       Chip(
                         label: Text(muscolo),
-                        backgroundColor: colorePromemoriaSfondo,
-                        labelStyle: const TextStyle(
-                          color: colorePromemoriaTesto,
+                        backgroundColor: context.colori.promemoriaSfondo,
+                        labelStyle: TextStyle(
+                          color: context.colori.promemoriaTesto,
                           fontWeight: FontWeight.w600,
                         ),
                         side: BorderSide.none,
@@ -171,7 +175,7 @@ class _SchermataOggiState extends State<SchermataOggi> {
               else
                 Row(
                   children: [
-                    const Icon(Icons.check_circle, color: coloreAccento),
+                    Icon(Icons.check_circle, color: context.colori.accento),
                     const SizedBox(width: 8),
                     // Expanded: se lo spazio è poco il testo va a capo
                     // invece di uscire dalla finestra.
@@ -232,76 +236,6 @@ class _SchermataOggiState extends State<SchermataOggi> {
     );
   }
 
-// Finestra per aggiungere una voce alla lista "Da fare".
-  void _apriAggiungiAttivita() {
-    var testo = '';
-    final chiaveModulo = GlobalKey<FormState>();
-
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Nuova attività'),
-          content: Form(
-            key: chiaveModulo,
-            child: TextFormField(
-              autofocus: true,
-              // Prima lettera maiuscola automatica sulla tastiera del telefono.
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Descrizione',
-              ),
-              onChanged: (scritto) => testo = scritto,
-              validator: (scritto) {
-                if (scritto == null || scritto.trim().isEmpty) {
-                  return 'Inserisci una descrizione';
-                }
-                return null;
-              },
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Annulla'),
-            ),
-            TextButton(
-              onPressed: () {
-                final tuttoOk = chiaveModulo.currentState!.validate();
-                if (!tuttoOk) {
-                  return;
-                }
-                setState(() {
-                  // Nuova voce, ancora da fare (completataIl = null).
-                  elencoDaFare.add(Attivita(testo: testo.trim()));
-                });
-                salvaDaFare(elencoDaFare);
-                Navigator.pop(context);
-              },
-              child: const Text('Aggiungi'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  // Spunta (o toglie la spunta a) una voce: la sostituiamo con una nuova
-  // nella stessa posizione, perché i campi di Attivita sono final.
-  void _cambiaSpunta(Attivita attivita, bool spuntata) {
-    final adesso = DateTime.now();
-    final posizione = elencoDaFare.indexOf(attivita);
-    setState(() {
-      elencoDaFare[posizione] = Attivita(
-        testo: attivita.testo,
-        // Spuntata → data di oggi (solo giorno); tolta la spunta → null.
-        completataIl:
-            spuntata ? DateTime(adesso.year, adesso.month, adesso.day) : null,
-      );
-    });
-    salvaDaFare(elencoDaFare);
-  }
-
   // Etichetta di un'opzione dell'interruttore No/Sì: un po' di spazio
   // intorno (così è comoda da toccare) e il font Inter del nostro tema.
   // Scelta → testo scuro in grassetto; non scelta → testo grigio.
@@ -311,32 +245,29 @@ class _SchermataOggiState extends State<SchermataOggi> {
       child: Text(
         testo,
         style: testi.labelLarge?.copyWith(
-          color: scelta ? coloreTesto : coloreTestoSecondario,
+          color: scelta ? context.colori.testo : context.colori.testoSecondario,
           fontWeight: scelta ? FontWeight.w600 : FontWeight.w500,
         ),
       ),
     );
   }
 
-  // Costruisce la card "Da fare". È un metodo che RESTITUISCE un widget:
-  // così il build resta più corto e leggibile.
-  // Un esame (arancio) o un impegno (grigio ardesia) da ricordare oggi.
-  Widget _riquadroEvento(Evento e, TextTheme testi) {
-    final esame = e.tipo == TipoEvento.esame;
-    final colore = esame ? colorePromemoriaTesto : coloreImpegno;
+  // Un impegno di oggi: una riga sola, sopra i due riquadri.
+  Widget _rigaImpegno(Evento e, TextTheme testi) {
+    final colore = context.colori.impegno;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: esame ? colorePromemoriaSfondo : coloreImpegnoSfondo,
-        borderRadius: BorderRadius.circular(16),
+        color: context.colori.impegnoSfondo,
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
-          Icon(esame ? Icons.school : Icons.event, color: colore),
-          const SizedBox(width: 12),
+          Icon(Icons.event, size: 20, color: colore),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
-              testoPromemoria(e, DateTime.now()),
+              e.nome,
               style: testi.bodyLarge?.copyWith(
                 fontWeight: FontWeight.w600,
                 color: colore,
@@ -344,82 +275,6 @@ class _SchermataOggiState extends State<SchermataOggi> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _cardDaFare(TextTheme testi) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Titolo a sinistra, + a destra (come i giorni nella Scheda).
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Da fare',
-                    style: testi.titleMedium?.copyWith(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                IconButton.filledTonal(
-                  onPressed: _apriAggiungiAttivita,
-                  icon: const Icon(Icons.add),
-                  tooltip: 'Aggiungi',
-                ),
-              ],
-            ),
-            // Un po' di spazio tra il titolo (con il +) e l'elenco.
-            const SizedBox(height: 8),
-            if (elencoDaFare.isEmpty)
-              Text(
-                'Nessuna attività. Tocca + per aggiungerne una.',
-                style: testi.bodyMedium?.copyWith(color: coloreTestoSecondario),
-              ),
-            for (final attivita in elencoDaFare)
-              Row(
-                children: [
-                  Checkbox(
-                    value: attivita.fatta,
-                    // `valore` è bool? (vero/falso/null): ?? false per sicurezza.
-                    onChanged: (valore) =>
-                        _cambiaSpunta(attivita, valore ?? false),
-                  ),
-                  Expanded(
-                    child: Text(
-                      attivita.testo,
-                      // Fatta → grigia (senza barra); da fare → testo normale.
-                      style: attivita.fatta
-                          ? testi.bodyLarge?.copyWith(
-                              color: coloreTestoSecondario,
-                            )
-                          : testi.bodyLarge,
-                    ),
-                  ),
-                  IconButton(
-                    // visualDensity compact: pulsante più piccolo e discreto.
-                    visualDensity: VisualDensity.compact,
-                    // Cestino piccolo e grigio (outlined = solo contorno).
-                    icon: const Icon(
-                      Icons.delete_outline,
-                      size: 20,
-                      color: coloreTestoSecondario,
-                    ),
-                    tooltip: 'Elimina',
-                    onPressed: () {
-                      setState(() => elencoDaFare.remove(attivita));
-                      salvaDaFare(elencoDaFare);
-                    },
-                  ),
-                ],
-              ),
-          ],
-        ),
       ),
     );
   }
@@ -465,56 +320,33 @@ class _SchermataOggiState extends State<SchermataOggi> {
         // Data di oggi, piccola e grigia, sopra il titolo.
         Text(
           conMaiuscola(dataEstesa(DateTime.now())),
-          style: testi.bodyLarge?.copyWith(color: coloreTestoSecondario),
+          style:
+              testi.bodyLarge?.copyWith(color: context.colori.testoSecondario),
         ),
-        const SizedBox(height: 4),
-        // Titolo pagina: 28 grassetto (CLAUDE.md, "Grafica").
-        Text(
-          'Bentornato in Balance',
-          style: testi.headlineMedium?.copyWith(
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Oggi',
+                style: testi.headlineMedium?.copyWith(
+                  fontSize: 34,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            if (_checkInOggi != null)
+              IconButton.filledTonal(
+                onPressed: _mostraCheckIn,
+                icon: const Icon(Icons.check),
+                tooltip: 'Visualizza check-in',
+              ),
+          ],
         ),
         const SizedBox(height: 16),
 
         // ---- CHECK-IN ----
-        // Check-in già fatto oggi → card compatta; altrimenti il modulo.
-        if (_checkInOggi != null)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.check_circle,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Check-in di oggi completato',
-                          style: testi.titleMedium?.copyWith(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: _mostraCheckIn,
-                    child: const Text('Visualizza check-in'),
-                  ),
-                ],
-              ),
-            ),
-          )
-        else
+        // Il modulo c'è solo finché non hai salvato il check-in di oggi.
+        if (_checkInOggi == null) ...[
           Card(
             child: Padding(
               padding: const EdgeInsets.all(20),
@@ -534,7 +366,7 @@ class _SchermataOggiState extends State<SchermataOggi> {
                   Text(
                     'Il tuo livello di energia',
                     style: testi.bodyMedium?.copyWith(
-                      color: coloreTestoSecondario,
+                      color: context.colori.testoSecondario,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -552,8 +384,8 @@ class _SchermataOggiState extends State<SchermataOggi> {
                           horizontal: 2,
                           vertical: 12,
                         ),
-                        selectedBackgroundColor: coloreAccento,
-                        selectedForegroundColor: Colors.white,
+                        selectedBackgroundColor: context.colori.accento,
+                        selectedForegroundColor: context.colori.suAccento,
                       ),
                       // Un pulsante per ogni voto da 1 a 5:
                       // sopra il numero, sotto il nome dello stato.
@@ -605,7 +437,7 @@ class _SchermataOggiState extends State<SchermataOggi> {
                   ),
                   // Linea grigia che separa energia e dolori.
                   // height: spazio totale occupato (la linea sta al centro).
-                  const Divider(height: 32, color: coloreBordo),
+                  Divider(height: 32, color: context.colori.bordo),
                   // Domanda a sinistra, No/Sì a destra sulla stessa riga.
                   Row(
                     children: [
@@ -624,8 +456,9 @@ class _SchermataOggiState extends State<SchermataOggi> {
                       // riquadro bianco in rilievo che scorre sull'opzione
                       // scelta. <bool>: le opzioni valgono false (No) e true (Sì).
                       CupertinoSlidingSegmentedControl<bool>(
-                        backgroundColor: coloreBordo, // binario grigio
-                        thumbColor: Colors.white, // riquadro che scorre
+                        backgroundColor: context.colori.bordo, // binario grigio
+                        thumbColor:
+                            context.colori.selettore, // riquadro che scorre
                         groupValue: _dolori,
                         // Map: a ogni valore la sua etichetta.
                         children: {
@@ -681,7 +514,7 @@ class _SchermataOggiState extends State<SchermataOggi> {
                       child: Text(
                         'Seleziona almeno un muscolo',
                         style: testi.bodyMedium?.copyWith(
-                          color: coloreTestoSecondario,
+                          color: context.colori.testoSecondario,
                         ),
                       ),
                     ),
@@ -693,8 +526,8 @@ class _SchermataOggiState extends State<SchermataOggi> {
                     // colorata. Il pulsante però non si può premere finché
                     // il check-in non è completo.
                     style: FilledButton.styleFrom(
-                      disabledBackgroundColor: coloreAccento,
-                      disabledForegroundColor: Colors.white,
+                      disabledBackgroundColor: context.colori.accento,
+                      disabledForegroundColor: context.colori.suAccento,
                     ),
                     child: const Text('Salva check-in'),
                   ),
@@ -702,14 +535,31 @@ class _SchermataOggiState extends State<SchermataOggi> {
               ),
             ),
           ),
-        const SizedBox(height: 16),
-        // ---- ESAMI E IMPEGNI (se non c'è niente, il riquadro non c'è) ----
-        for (final e in eventiDaMostrare(elencoEventi, DateTime.now())) ...[
-          _riquadroEvento(e, testi),
           const SizedBox(height: 16),
         ],
-
-        _cardDaFare(testi),
+        // ---- IMPEGNI DI OGGI ----
+        for (final e in impegniDiOggi(elencoEventi, DateTime.now())) ...[
+          _rigaImpegno(e, testi),
+          const SizedBox(height: 12),
+        ],
+        // ---- DA FARE e PROSSIMO ESAME, affiancati ----
+        // IntrinsicHeight + stretch: i due riquadri hanno la stessa altezza.
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: RiquadroDaFare(onCambiato: () => setState(() {})),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: RiquadroEsame(
+                  onTap: () => widget.onApriCalendario?.call(),
+                ),
+              ),
+            ],
+          ),
+        ),
         const SizedBox(height: 16),
         // Oggi già fatto → card "✓ fatto"; altrimenti il giorno che tocca
         // (quello dopo l'ultimo nel diario), con la bozza di oggi se c'è.

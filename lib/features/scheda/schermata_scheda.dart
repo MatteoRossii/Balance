@@ -94,7 +94,7 @@ class _SchermataSchedaState extends State<SchermataScheda> {
         ),
         subtitle: Text(
           riassunto.isEmpty ? 'Scegli i tuoi sport' : riassunto,
-          style: const TextStyle(color: coloreTestoSecondario),
+          style: TextStyle(color: context.colori.testoSecondario),
         ),
         children: [
           _sceltaSport(),
@@ -376,7 +376,8 @@ class _SchermataSchedaState extends State<SchermataScheda> {
                         child: Text(
                           '${voce.muscoli.join(', ')}'
                           '${voce.multiarticolare ? ' · multiarticolare' : ''}',
-                          style: const TextStyle(color: coloreTestoSecondario),
+                          style:
+                              TextStyle(color: context.colori.testoSecondario),
                         ),
                       )
                     // Esercizio tuo: muscoli e tipo li scegli tu.
@@ -429,10 +430,10 @@ class _SchermataSchedaState extends State<SchermataScheda> {
                             IconButton(
                               visualDensity: VisualDensity.compact,
                               tooltip: 'Rimuovi blocco',
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.delete_outline,
                                 size: 20,
-                                color: coloreTestoSecondario,
+                                color: context.colori.testoSecondario,
                               ),
                               onPressed: () {
                                 aggiornaFinestra(() => blocchi.removeAt(i));
@@ -1096,7 +1097,7 @@ class _CardAvanzamento extends StatelessWidget {
                       Text(
                         '$titolo · dal ${_testoData(scheda.dataInizio)}',
                         style: testi.bodyMedium?.copyWith(
-                          color: coloreTestoSecondario,
+                          color: context.colori.testoSecondario,
                         ),
                       ),
                     ],
@@ -1114,7 +1115,7 @@ class _CardAvanzamento extends StatelessWidget {
               value: avanzamento,
               minHeight: 8,
               borderRadius: BorderRadius.circular(4),
-              backgroundColor: coloreVerdeChiaro,
+              backgroundColor: context.colori.verdeChiaro,
             ),
           ],
         ),

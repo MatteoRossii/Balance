@@ -11,31 +11,19 @@ void main() {
       );
 
   test('impegno: solo il giorno stesso', () {
-    expect(eventiDaMostrare([ev(TipoEvento.impegno, 0)], oggi).length, 1);
-    expect(eventiDaMostrare([ev(TipoEvento.impegno, -1)], oggi), isEmpty);
-    expect(eventiDaMostrare([ev(TipoEvento.impegno, 1)], oggi), isEmpty);
+    expect(impegniDiOggi([ev(TipoEvento.impegno, 0)], oggi).length, 1);
+    expect(impegniDiOggi([ev(TipoEvento.impegno, -1)], oggi), isEmpty);
+    expect(impegniDiOggi([ev(TipoEvento.impegno, 1)], oggi), isEmpty);
+    expect(impegniDiOggi([ev(TipoEvento.esame, 0)], oggi), isEmpty);
   });
 
-  test('esame: da 7 giorni prima al giorno stesso', () {
-    expect(eventiDaMostrare([ev(TipoEvento.esame, 0)], oggi).length, 1);
-    expect(eventiDaMostrare([ev(TipoEvento.esame, 7)], oggi).length, 1);
-    expect(eventiDaMostrare([ev(TipoEvento.esame, 8)], oggi), isEmpty);
-    expect(eventiDaMostrare([ev(TipoEvento.esame, -1)], oggi), isEmpty);
-  });
-
-  test('ordine: esami prima, poi impegni', () {
-    final r = eventiDaMostrare(
-      [ev(TipoEvento.impegno, 0), ev(TipoEvento.esame, 3)],
-      oggi,
-    );
-    expect(r.first.tipo, TipoEvento.esame);
-  });
-
-  test('testi', () {
-    expect(testoPromemoria(ev(TipoEvento.esame, 0), oggi), contains('lupo'));
-    expect(testoPromemoria(ev(TipoEvento.esame, 1), oggi), contains('domani'));
-    expect(testoPromemoria(ev(TipoEvento.esame, 5), oggi),
-        contains('tra 5 giorni'));
-    expect(testoPromemoria(ev(TipoEvento.impegno, 0), oggi), 'Oggi: X');
+  test('esami: tutti i futuri, dal più vicino, senza impegni e passati', () {
+    final r = prossimiEsami([
+      ev(TipoEvento.esame, 30),
+      ev(TipoEvento.esame, -1),
+      ev(TipoEvento.impegno, 1),
+      ev(TipoEvento.esame, 0),
+    ], oggi);
+    expect(r.map((e) => e.data.day).toList(), [11, 10]);
   });
 }

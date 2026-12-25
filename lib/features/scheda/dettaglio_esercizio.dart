@@ -47,17 +47,17 @@ class DettaglioEsercizio extends StatelessWidget {
                 child: Text(
                   '${blocco.serie} × ${blocco.ripetizioni}',
                   style: testi.bodyMedium?.copyWith(
-                    color: coloreTestoSecondario,
+                    color: context.colori.testoSecondario,
                   ),
                 ),
               ),
               if (inAumento)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(right: 4),
                   child: Icon(
                     Icons.arrow_upward,
                     size: 18,
-                    color: coloreAccento,
+                    color: context.colori.accento,
                     semanticLabel: 'Aumento di carico suggerito',
                   ),
                 ),
@@ -73,7 +73,7 @@ class DettaglioEsercizio extends StatelessWidget {
             child: Text(
               esercizio.note,
               style: testi.bodyMedium?.copyWith(
-                color: coloreTestoSecondario,
+                color: context.colori.testoSecondario,
                 fontStyle: FontStyle.italic,
               ),
             ),

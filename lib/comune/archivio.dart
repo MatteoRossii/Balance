@@ -5,6 +5,8 @@
 // liste in memoria; passare a insert/update mirati se il diario diventa lento.
 
 import 'package:drift/drift.dart';
+import 'package:flutter/material.dart' show ThemeMode;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:balance/features/calendario/evento.dart';
 import 'package:balance/features/oggi/check_in.dart';
@@ -349,3 +351,14 @@ Future<void> salvaEventi(List<Evento> elenco) => _sostituisci(db.eventi, [
       for (final e in elenco)
         EventiCompanion.insert(nome: e.nome, data: e.data, tipo: e.tipo),
     ]);
+
+// Il tema scelto è una preferenza di questo telefono: non sta nel database né
+// nel backup.
+Future<ThemeMode> caricaTema() async {
+  final scelto = (await SharedPreferences.getInstance()).getString('tema');
+  return ThemeMode.values.asNameMap()[scelto] ?? ThemeMode.system;
+}
+
+Future<void> salvaTema(ThemeMode tema) async {
+  await (await SharedPreferences.getInstance()).setString('tema', tema.name);
+}

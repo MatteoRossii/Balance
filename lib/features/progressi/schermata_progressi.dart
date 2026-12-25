@@ -94,10 +94,10 @@ class SchermataProgressi extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Incolla il testo del backup. I dati attuali verranno '
                 'sostituiti.',
-                style: TextStyle(color: coloreTestoSecondario),
+                style: TextStyle(color: context.colori.testoSecondario),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -230,12 +230,14 @@ class SchermataProgressi extends StatelessWidget {
 
   // Un riquadro: etichetta, numero grande, unità.
   Widget _riquadro(
+    BuildContext context,
     TextTheme testi,
     String etichetta,
     String valore,
     String unita,
   ) {
-    final grigio = testi.bodySmall?.copyWith(color: coloreTestoSecondario);
+    final grigio =
+        testi.bodySmall?.copyWith(color: context.colori.testoSecondario);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -249,6 +251,51 @@ class SchermataProgressi extends StatelessWidget {
               style: testi.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
             ),
             Text(unita, style: grigio),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Automatico (segue l'iPhone), chiaro o scuro.
+  Widget _cardTema(TextTheme testi) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Aspetto',
+              style: testi.titleMedium?.copyWith(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ValueListenableBuilder(
+                valueListenable: temaScelto,
+                builder: (context, tema, _) => SegmentedButton<ThemeMode>(
+                  showSelectedIcon: false,
+                  style: SegmentedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                  ),
+                  segments: const [
+                    ButtonSegment(value: ThemeMode.system, label: Text('Auto')),
+                    ButtonSegment(
+                        value: ThemeMode.light, label: Text('Chiaro')),
+                    ButtonSegment(value: ThemeMode.dark, label: Text('Scuro')),
+                  ],
+                  selected: {tema},
+                  onSelectionChanged: (scelti) {
+                    temaScelto.value = scelti.first;
+                    salvaTema(scelti.first);
+                  },
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -303,6 +350,7 @@ class SchermataProgressi extends StatelessWidget {
           children: [
             Expanded(
               child: _riquadro(
+                context,
                 testi,
                 'Questa settimana',
                 previste == 0 ? '$fatte' : '$fatte/$previste',
@@ -312,6 +360,7 @@ class SchermataProgressi extends StatelessWidget {
             const SizedBox(width: 16),
             Expanded(
               child: _riquadro(
+                context,
                 testi,
                 'Programmazione',
                 haScheda
@@ -325,7 +374,7 @@ class SchermataProgressi extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         Card(
-          color: coloreVerdeChiaro,
+          color: context.colori.verdeChiaro,
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
@@ -359,7 +408,7 @@ class SchermataProgressi extends StatelessWidget {
                   'Quando uno dei due scatta, Balance calcola la settimana '
                   'di scarico della tua scheda.',
                   style: testi.bodySmall?.copyWith(
-                    color: coloreTestoSecondario,
+                    color: context.colori.testoSecondario,
                   ),
                 ),
               ],
@@ -391,7 +440,7 @@ class SchermataProgressi extends StatelessWidget {
                   'o se iOS ne cancella i dati. Copia periodicamente il '
                   'backup e conservalo, ad esempio nell\'app Note.',
                   style: testi.bodyMedium?.copyWith(
-                    color: coloreTestoSecondario,
+                    color: context.colori.testoSecondario,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -408,6 +457,8 @@ class SchermataProgressi extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(height: 16),
+        _cardTema(testi),
         // Riga informativa piccola: quale versione sta girando e quanto
         // spazio lascia libero l'iPhone in basso. Serve per capire i problemi.
         const SizedBox(height: 16),
@@ -415,7 +466,8 @@ class SchermataProgressi extends StatelessWidget {
           child: Text(
             'Versione $versioneApp · spazio in basso '
             '${spazioSicuroInBasso().round()} px',
-            style: testi.bodySmall?.copyWith(color: coloreTestoSecondario),
+            style: testi.bodySmall
+                ?.copyWith(color: context.colori.testoSecondario),
           ),
         ),
       ],

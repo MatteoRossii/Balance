@@ -11,7 +11,8 @@ import 'package:balance/features/oggi/diario.dart';
 import 'package:balance/features/scheda/settimana.dart';
 import 'regole_diario.dart';
 
-const _grigio = TextStyle(color: coloreTestoSecondario);
+TextStyle _grigio(BuildContext context) =>
+    TextStyle(color: context.colori.testoSecondario);
 
 EdgeInsets _margine() =>
     EdgeInsets.fromLTRB(16, 16, 16, 16 + spazioSicuroInBasso());
@@ -98,7 +99,7 @@ class _PaginaDiarioState extends State<PaginaDiario> {
               ),
               subtitle: Text(
                 i == 0 ? _periodo(tutte[i]) : '${tutte[i].durata} settimane',
-                style: _grigio,
+                style: _grigio(context),
               ),
               children: [
                 for (final voce in tutte[i].settimane.entries)
@@ -133,12 +134,14 @@ class _PaginaDiarioState extends State<PaginaDiario> {
       constraints: const BoxConstraints(minHeight: 48),
       child: Row(
         children: [
-          SizedBox(width: 40, child: Text('S$settimana', style: _grigio)),
+          SizedBox(
+              width: 40, child: Text('S$settimana', style: _grigio(context))),
           Expanded(
             child: sedute.isEmpty
-                ? const Padding(
+                ? Padding(
                     padding: EdgeInsets.only(left: 18),
-                    child: Text('–', style: TextStyle(color: coloreBordo)),
+                    child: Text('–',
+                        style: TextStyle(color: context.colori.bordo)),
                   )
                 : Wrap(
                     children: [
@@ -164,8 +167,11 @@ class _PaginaDiarioState extends State<PaginaDiario> {
       onPressed: () => _apri(context, a, attuale),
       icon: CircleAvatar(
         radius: 18,
-        backgroundColor: a.diScarico ? coloreImpegnoSfondo : coloreVerdeChiaro,
-        foregroundColor: a.diScarico ? coloreImpegno : coloreAccentoScuro,
+        backgroundColor: a.diScarico
+            ? context.colori.impegnoSfondo
+            : context.colori.verdeChiaro,
+        foregroundColor:
+            a.diScarico ? context.colori.impegno : context.colori.accentoScuro,
         child: Text(
           sigla,
           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
@@ -187,7 +193,7 @@ class _PaginaDiarioState extends State<PaginaDiario> {
           padding: const EdgeInsets.only(left: 4, bottom: 8),
           child: Text(
             '${settimana.key.day} ${nomiMesi[settimana.key.month - 1]}',
-            style: _grigio,
+            style: _grigio(context),
           ),
         ),
         Card(
@@ -215,7 +221,7 @@ class _PaginaDiarioState extends State<PaginaDiario> {
           conMaiuscola(dataEstesa(data)),
           if (seduta.note.isNotEmpty) seduta.note,
         ].join('\n'),
-        style: _grigio,
+        style: _grigio(context),
       ),
     );
   }
@@ -266,7 +272,7 @@ class _PaginaAllenamento extends StatelessWidget {
         children: [
           Text(
             '$titolo${allenamento.diScarico ? ' · scarico' : ''}',
-            style: _grigio,
+            style: _grigio(context),
           ),
           for (final esercizio in allenamento.esercizi)
             Padding(
@@ -283,7 +289,7 @@ class _PaginaAllenamento extends StatelessWidget {
                       ),
                       if (esercizio.alPostoDi.isNotEmpty)
                         Text('Al posto di ${esercizio.alPostoDi}',
-                            style: _grigio),
+                            style: _grigio(context)),
                       for (final blocco in esercizio.blocchi)
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
@@ -305,8 +311,8 @@ class _PaginaAllenamento extends StatelessWidget {
                           padding: const EdgeInsets.only(top: 8),
                           child: Text(
                             esercizio.note,
-                            style:
-                                _grigio.copyWith(fontStyle: FontStyle.italic),
+                            style: _grigio(context)
+                                .copyWith(fontStyle: FontStyle.italic),
                           ),
                         ),
                     ],

@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:balance/comune/archivio.dart'; // salvaEventi
 import 'package:balance/features/oggi/check_in.dart'; // stessoGiorno
 import 'evento.dart';
+import 'regole_eventi.dart';
 import 'package:balance/features/oggi/regole.dart'; // giorniTra
 import 'package:balance/comune/tema.dart';
 import 'package:balance/comune/dati.dart';
@@ -76,8 +77,8 @@ class _SchermataCalendarioState extends State<SchermataCalendario> {
                           children: [
                             _punto(
                               evento.tipo == TipoEvento.esame
-                                  ? colorePromemoriaTesto
-                                  : coloreImpegno,
+                                  ? context.colori.promemoriaTesto
+                                  : context.colori.impegno,
                             ),
                             const SizedBox(width: 8),
                             Expanded(child: Text(evento.nome)),
@@ -249,29 +250,33 @@ class _SchermataCalendarioState extends State<SchermataCalendario> {
           borderRadius: BorderRadius.circular(10),
           color: !colorato
               ? null
-              : (haEsame ? colorePromemoriaTesto : coloreImpegno),
+              : (haEsame
+                  ? context.colori.promemoriaTesto
+                  : context.colori.impegno),
           // Entrambi: due metà (esame sopra a sinistra, impegno sotto a destra).
           gradient: haEsame && haImpegno
-              ? const LinearGradient(
+              ? LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    colorePromemoriaTesto,
-                    colorePromemoriaTesto,
-                    coloreImpegno,
-                    coloreImpegno,
+                    context.colori.promemoriaTesto,
+                    context.colori.promemoriaTesto,
+                    context.colori.impegno,
+                    context.colori.impegno,
                   ],
                   stops: [0, 0.5, 0.5, 1],
                 )
               : null,
-          border: eOggi ? Border.all(color: coloreAccento, width: 2) : null,
+          border: eOggi
+              ? Border.all(color: context.colori.accento, width: 2)
+              : null,
         ),
         child: Text(
           '${giorno.day}',
           style: TextStyle(
             fontWeight:
                 (eOggi || colorato) ? FontWeight.bold : FontWeight.normal,
-            color: colorato ? Colors.white : null,
+            color: colorato ? context.colori.suAccento : null,
           ),
         ),
       ),
@@ -314,7 +319,8 @@ class _SchermataCalendarioState extends State<SchermataCalendario> {
         const SizedBox(width: 4),
         Text(
           testo,
-          style: testi.bodySmall?.copyWith(color: coloreTestoSecondario),
+          style:
+              testi.bodySmall?.copyWith(color: context.colori.testoSecondario),
         ),
       ],
     );
@@ -337,13 +343,8 @@ class _SchermataCalendarioState extends State<SchermataCalendario> {
 
   Widget _cardProssimiEsami(TextTheme testi) {
     final oggi = DateTime.now();
-    // where = tieni solo gli esami da oggi in poi; sort = dal più vicino;
-    // take(3) = solo i primi tre.
-    final prossimi = elencoEventi
-        .where(
-            (e) => e.tipo == TipoEvento.esame && giorniTra(oggi, e.data) >= 0)
-        .toList()
-      ..sort((a, b) => a.data.compareTo(b.data));
+    // Solo i primi tre, dal più vicino.
+    final prossimi = prossimiEsami(elencoEventi, oggi);
     final primi = prossimi.take(3).toList();
 
     return Column(
@@ -363,7 +364,8 @@ class _SchermataCalendarioState extends State<SchermataCalendario> {
               padding: const EdgeInsets.all(20),
               child: Text(
                 'Nessun esame in programma',
-                style: testi.bodyMedium?.copyWith(color: coloreTestoSecondario),
+                style: testi.bodyMedium
+                    ?.copyWith(color: context.colori.testoSecondario),
               ),
             ),
           ),
@@ -379,7 +381,7 @@ class _SchermataCalendarioState extends State<SchermataCalendario> {
                     width: 52,
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
-                      color: colorePromemoriaSfondo,
+                      color: context.colori.promemoriaSfondo,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Column(
@@ -389,7 +391,7 @@ class _SchermataCalendarioState extends State<SchermataCalendario> {
                           style: testi.titleLarge?.copyWith(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: colorePromemoriaTesto,
+                            color: context.colori.promemoriaTesto,
                           ),
                         ),
                         Text(
@@ -400,7 +402,7 @@ class _SchermataCalendarioState extends State<SchermataCalendario> {
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 0.5,
-                            color: colorePromemoriaTesto,
+                            color: context.colori.promemoriaTesto,
                           ),
                         ),
                       ],
@@ -422,14 +424,14 @@ class _SchermataCalendarioState extends State<SchermataCalendario> {
                           '${nomiMesi[e.data.month - 1]} '
                           '${e.data.year}',
                           style: testi.bodySmall?.copyWith(
-                            color: coloreTestoSecondario,
+                            color: context.colori.testoSecondario,
                           ),
                         ),
                         Text(
                           _tra(giorniTra(oggi, e.data)),
                           style: testi.bodySmall?.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: colorePromemoriaTesto,
+                            color: context.colori.promemoriaTesto,
                           ),
                         ),
                       ],
@@ -512,7 +514,7 @@ class _SchermataCalendarioState extends State<SchermataCalendario> {
                           child: Text(
                             lettera,
                             style: testi.bodySmall?.copyWith(
-                              color: coloreTestoSecondario,
+                              color: context.colori.testoSecondario,
                             ),
                           ),
                         ),
@@ -525,9 +527,9 @@ class _SchermataCalendarioState extends State<SchermataCalendario> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    _legenda(colorePromemoriaTesto, 'Esame', testi),
+                    _legenda(context.colori.promemoriaTesto, 'Esame', testi),
                     const SizedBox(width: 16),
-                    _legenda(coloreImpegno, 'Impegno', testi),
+                    _legenda(context.colori.impegno, 'Impegno', testi),
                   ],
                 ),
               ],

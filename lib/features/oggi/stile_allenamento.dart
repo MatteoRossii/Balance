@@ -30,11 +30,11 @@ class TestataCard extends StatelessWidget {
         Container(
           width: 44,
           height: 44,
-          decoration: const BoxDecoration(
-            color: coloreVerdeChiaro,
+          decoration: BoxDecoration(
+            color: context.colori.verdeChiaro,
             shape: BoxShape.circle,
           ),
-          child: Icon(icona, color: coloreAccento, size: 22),
+          child: Icon(icona, color: context.colori.accento, size: 22),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -50,7 +50,8 @@ class TestataCard extends StatelessWidget {
               ),
               Text(
                 sottotitolo,
-                style: testi.bodyMedium?.copyWith(color: coloreTestoSecondario),
+                style: testi.bodyMedium
+                    ?.copyWith(color: context.colori.testoSecondario),
               ),
             ],
           ),
@@ -89,13 +90,14 @@ class RiquadroEsercizio extends StatelessWidget {
   Widget build(BuildContext context) {
     final testi = Theme.of(context).textTheme;
     final completato = fatto != null;
-    final grigio = testi.bodyMedium?.copyWith(color: coloreTestoSecondario);
+    final grigio =
+        testi.bodyMedium?.copyWith(color: context.colori.testoSecondario);
 
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       // Material (e non Container): così l'onda del tocco si vede.
       child: Material(
-        color: completato ? coloreVerdeChiaro : coloreSfondo,
+        color: completato ? context.colori.verdeChiaro : context.colori.sfondo,
         borderRadius: BorderRadius.circular(14),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -122,19 +124,23 @@ class RiquadroEsercizio extends StatelessWidget {
                         height: 28,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: completato ? coloreAccento : coloreCard,
+                          color: completato
+                              ? context.colori.accento
+                              : context.colori.card,
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: completato ? coloreAccento : coloreBordo,
+                            color: completato
+                                ? context.colori.accento
+                                : context.colori.bordo,
                           ),
                         ),
                         child: completato
-                            ? const Icon(Icons.check,
-                                size: 18, color: Colors.white)
+                            ? Icon(Icons.check,
+                                size: 18, color: context.colori.suAccento)
                             : Text(
                                 '$numero',
                                 style: testi.labelLarge?.copyWith(
-                                  color: coloreAccentoScuro,
+                                  color: context.colori.accentoScuro,
                                 ),
                               ),
                       ),
@@ -178,10 +184,10 @@ class RiquadroEsercizio extends StatelessWidget {
                                 ),
                                 if (inAumento) ...[
                                   const SizedBox(width: 4),
-                                  const Icon(
+                                  Icon(
                                     Icons.arrow_upward,
                                     size: 16,
-                                    color: coloreAccento,
+                                    color: context.colori.accento,
                                     semanticLabel:
                                         'Aumento di carico suggerito',
                                   ),
@@ -199,7 +205,8 @@ class RiquadroEsercizio extends StatelessWidget {
                   ),
                 ),
                 if (!completato)
-                  const Icon(Icons.chevron_right, color: coloreTestoSecondario),
+                  Icon(Icons.chevron_right,
+                      color: context.colori.testoSecondario),
               ],
             ),
           ),
