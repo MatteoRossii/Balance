@@ -91,16 +91,22 @@ class MyApp extends StatelessWidget {
     // Si ridisegna quando cambi tema da Progressi.
     return ValueListenableBuilder(
       valueListenable: temaScelto,
-      builder: (context, tema, _) => _app(tema),
+      builder: (context, tema, _) => _app(context, tema),
     );
   }
 
-  Widget _app(ThemeMode tema) {
+  Widget _app(BuildContext context, ThemeMode tema) {
+    final scuro = tema == ThemeMode.dark ||
+        (tema == ThemeMode.system &&
+            MediaQuery.platformBrightnessOf(context) == Brightness.dark);
     return MaterialApp(
       // Toglie il nastro "DEBUG" in alto a destra durante lo sviluppo.
       debugShowCheckedModeBanner: false,
       // Nome che compare nella scheda del browser.
       title: 'BALANCE',
+      // Sul web diventa il colore della fascia dell'ora e della batteria
+      // sull'iPhone. Senza, Flutter userebbe sempre il verde del tema chiaro.
+      color: scuro ? Colori.scuro.sfondo : Colori.chiaro.accento,
       // Colori e stile: sono definiti in lib/tema.dart.
       theme: temaChiaro,
       darkTheme: temaScuro,
