@@ -436,11 +436,18 @@ class CardAllenamento extends StatelessWidget {
     ];
     final numeroFatti = giorno.esercizi.length - mancanti.length;
 
+    // Chiusa dice cosa ti tocca e a che punto sei; aperta mostra gli esercizi.
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        // La chiave fa ricordare se era aperta quando la schermata cambia.
+        key: const PageStorageKey('allenamento'),
+        shape: const Border(),
+        collapsedShape: const Border(),
+        tilePadding: const EdgeInsets.fromLTRB(20, 12, 16, 12),
+        childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        title: Column(
           children: [
             TestataCard(
               icona: Icons.fitness_center,
@@ -471,76 +478,75 @@ class CardAllenamento extends StatelessWidget {
                 ],
               ),
             ],
-            const SizedBox(height: 12),
-            // Il consiglio: riquadro verde chiaro, solo se c'è.
-            if (consiglio != null) ...[
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: context.colori.verdeChiaro,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(consiglio!, style: testi.bodyMedium),
-              ),
-              const SizedBox(height: 12),
-            ],
-            if (giorno.esercizi.isEmpty)
-              Text(
-                'Nessun esercizio. Aggiungili nella sezione Scheda.',
-                style: testi.bodyMedium
-                    ?.copyWith(color: context.colori.testoSecondario),
-              ),
-            for (var i = 0; i < giorno.esercizi.length; i++)
-              RiquadroEsercizio(
-                numero: i + 1,
-                esercizio: giorno.esercizi[i],
-                fatto: fattoDi(giorno.esercizi[i]),
-                inAumento: !alleggeriti.contains(giorno.esercizi[i].nome) &&
-                    kgDaProvare(
-                          ultimaVolta(elencoDiario, giorno.esercizi[i].nome),
-                          giorno.esercizi[i],
-                        ) !=
-                        null,
-                onAnnulla: () =>
-                    _annulla(context, fattoDi(giorno.esercizi[i])!),
-                onTap: () {
-                  final fatto = fattoDi(giorno.esercizi[i]);
-                  _apriEsercizio(
-                    context,
-                    giorno.esercizi[i],
-                    fatto,
-                    // Se l'avevi sostituito, riapri il sostituto.
-                    fatto == null || fatto.alPostoDi.isEmpty
-                        ? null
-                        : fatto.nome,
-                  );
-                },
-              ),
-            // Il pulsante serve solo se c'è qualcosa da segnare.
-            if (giorno.esercizi.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              FilledButton(
-                // Disattivato (grigio) finché non hai segnato almeno un
-                // esercizio: non c'è niente da salvare.
-                onPressed: numeroFatti == 0
-                    ? null
-                    : () => _chiediESalva(context, bozza!, mancanti),
-                child: const Text('Salva allenamento'),
-              ),
-              if (numeroFatti == 0)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    'Tocca un esercizio per registrarlo al termine.',
-                    style: testi.bodyMedium?.copyWith(
-                      color: context.colori.testoSecondario,
-                    ),
-                  ),
-                ),
-            ],
           ],
         ),
+        children: [
+          const SizedBox(height: 12),
+          // Il consiglio: riquadro verde chiaro, solo se c'è.
+          if (consiglio != null) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: context.colori.verdeChiaro,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Text(consiglio!, style: testi.bodyMedium),
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (giorno.esercizi.isEmpty)
+            Text(
+              'Nessun esercizio. Aggiungili nella sezione Scheda.',
+              style: testi.bodyMedium
+                  ?.copyWith(color: context.colori.testoSecondario),
+            ),
+          for (var i = 0; i < giorno.esercizi.length; i++)
+            RiquadroEsercizio(
+              numero: i + 1,
+              esercizio: giorno.esercizi[i],
+              fatto: fattoDi(giorno.esercizi[i]),
+              inAumento: !alleggeriti.contains(giorno.esercizi[i].nome) &&
+                  kgDaProvare(
+                        ultimaVolta(elencoDiario, giorno.esercizi[i].nome),
+                        giorno.esercizi[i],
+                      ) !=
+                      null,
+              onAnnulla: () => _annulla(context, fattoDi(giorno.esercizi[i])!),
+              onTap: () {
+                final fatto = fattoDi(giorno.esercizi[i]);
+                _apriEsercizio(
+                  context,
+                  giorno.esercizi[i],
+                  fatto,
+                  // Se l'avevi sostituito, riapri il sostituto.
+                  fatto == null || fatto.alPostoDi.isEmpty ? null : fatto.nome,
+                );
+              },
+            ),
+          // Il pulsante serve solo se c'è qualcosa da segnare.
+          if (giorno.esercizi.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            FilledButton(
+              // Disattivato (grigio) finché non hai segnato almeno un
+              // esercizio: non c'è niente da salvare.
+              onPressed: numeroFatti == 0
+                  ? null
+                  : () => _chiediESalva(context, bozza!, mancanti),
+              child: const Text('Salva allenamento'),
+            ),
+            if (numeroFatti == 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  'Tocca un esercizio per registrarlo al termine.',
+                  style: testi.bodyMedium?.copyWith(
+                    color: context.colori.testoSecondario,
+                  ),
+                ),
+              ),
+          ],
+        ],
       ),
     );
   }
